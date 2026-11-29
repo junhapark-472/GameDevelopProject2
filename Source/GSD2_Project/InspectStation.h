@@ -29,6 +29,10 @@ public:
 	// 조사 화면에서 마우스 왼쪽 클릭 (클릭한 물체/컴포넌트 정보가 Hit 에 들어 있음)
 	virtual void HandleInspectClick(const FHitResult& Hit) {}
 
+	// 마우스 왼쪽 버튼을 누른 순간 / 뗀 순간 (물건 끌기처럼 누르고 있는 동작에 사용)
+	virtual void HandleInspectPress() {}
+	virtual void HandleInspectRelease() {}
+
 	// 조사 화면 시작/종료 시 PlayerController 가 호출
 	virtual void OnInspectStart();
 	virtual void OnInspectEnd();

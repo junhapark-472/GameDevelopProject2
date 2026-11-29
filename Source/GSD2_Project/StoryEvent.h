@@ -2,9 +2,12 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "GuideWidget.h"
 #include "StoryEvent.generated.h"
 
 class ADoorBase;
+class AInspectStation;
+class UReservationWidget;
 class UStoryWidget;
 class UPhoneWidget;
 class UUserWidget;
@@ -52,6 +55,7 @@ public:
 	void OnChoice(int32 Index);
 	void OnEndingButton(int32 Index);
 	void OnPhoneCalled();
+	void OnReserved();
 
 	// 대사 없이 선택지만 다시 보여주기 (배드 엔딩 → 선택지로 돌아가기)
 	void ShowChoicesOnly();
@@ -82,6 +86,30 @@ public:
 	// 시작할 때 바로 바꿀 현재 목표 (맵에 도착하자마자 보여야 하는 목표)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
 	FText StartObjective;
+
+	// bPlayOnStart 일 때 레벨 시작 후 몇 초 뒤에 재생할지
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
+	float StartDelay = 0.3f;
+
+	// 0 보다 크면 시작할 때 검은 화면에서 이 시간(초) 동안 서서히 밝아진다 (기획서: 화면 전환)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Screen")
+	float FadeInTime = 0.f;
+
+	// 0 보다 크면 대사가 끝난 뒤 이 시간(초) 동안 서서히 어두워지고, 다음 단계로 넘어간다
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Screen")
+	float FadeOutTime = 0.f;
+
+	// true 면 대사창 대신 화면 하단 가운데 흰 글씨로 표시 (검은 화면 독백)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Screen")
+	bool bNarration = false;
+
+	// 대사가 나오는 동안 화면 가운데에 보여줄 카드 (예: 휴대폰 화면 "배터리 3%")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Screen", meta = (MultiLine = true))
+	FText CardText;
+
+	// 몇 번째 대사부터 카드를 보여줄지 (0 = 처음부터)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Screen")
+	int32 CardStartLine = 0;
 
 	// ---- 끝났을 때 ----
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")
@@ -128,6 +156,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")
 	TObjectPtr<AStoryEvent> NextEvent;
 
+	// 다음 이벤트를 몇 초 뒤에 재생할지 (예: 거실을 잠시 둘러본 뒤 무전기 안내)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")
+	float NextEventDelay = 0.f;
+
+	// 끝난 뒤 화면 위쪽에 띄울 조작 안내 (예: "E키를 눌러 인벤토리를 열 수 있다.")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")
+	TArray<FTutorialStep> Tutorials;
+
+	// 끝난 뒤 바로 들어갈 조사 화면 (예: 서랍을 열면 서랍 속 물건 치우기 화면)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")
+	TObjectPtr<AInspectStation> StartInspect;
+
 	// ---- 대사창 ----
 	// 대사 한 줄을 보여줄 위젯 (기본값: 준하 님이 만든 WBP_Dialogue)
 	// 위젯 안의 SpeakerText / LineText 글자칸에 이름과 대사를 넣는다
@@ -145,6 +185,14 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Phone")
 	TObjectPtr<AStoryEvent> PhoneCallEvent;
+
+	// ---- 예약 화면 ----
+	// true 면 대사가 끝난 뒤 예약 화면을 띄우고, [예약하기] 를 누르면 ReservedEvent 재생
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Reservation")
+	bool bOpenReservation = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Reservation")
+	TObjectPtr<AStoryEvent> ReservedEvent;
 
 	// ---- 선택지 ----
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Choice")
@@ -205,6 +253,23 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UUserWidget> DialogueWidget;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UReservationWidget> ReservationWidget;
+
+	// 예약 완료 화면을 띄운 이전 이벤트 (이 이벤트가 끝나면 그 화면을 닫는다)
+	UPROPERTY(Transient)
+	TObjectPtr<AStoryEvent> ParentEvent;
+
+	void HandleReserved();
+	void CloseReservation();
+
+	// 화면 서서히 어둡게 / 밝게 (PlayerController 의 페이드 화면 사용)
+	void FadeScreen(float FromAlpha, float ToAlpha, float Time);
+	bool bFadeInStarted = false;
+	bool bFadeOutDone = false;
+
+	void PlayNextEvent();
 
 	// 대사 한 줄 표시 / 대사창 닫기
 	void ShowDialogueLine(const FText& Speaker, const FText& Text);

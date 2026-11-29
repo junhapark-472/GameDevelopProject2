@@ -1,6 +1,9 @@
 ﻿#include "StoryEvent.h"
 #include "StoryWidget.h"
 #include "PhoneWidget.h"
+#include "ReservationWidget.h"
+#include "InspectStation.h"
+#include "GSD2_ProjectPlayerController.h"
 #include "DoorBase.h"
 #include "GSD2FunctionLibrary.h"
 #include "GSD2GameInstance.h"
@@ -37,8 +40,25 @@ void AStoryEvent::BeginPlay()
 
 	if (bPlayOnStart)
 	{
+		// 서서히 밝아지는 장면이면 레벨이 보이기 전에 먼저 검게 해 둔다
+		if (FadeInTime > 0.f)
+		{
+			FadeScreen(1.f, 1.f, 0.f);
+		}
+
+		// 맵에 도착하자마자 목표가 보이도록
+		UGSD2FunctionLibrary::UpdateObjectiveAndHint(this, StartObjective, FText::GetEmpty());
+
 		// 플레이어와 HUD 가 준비될 시간을 조금 준 뒤 재생 (06강 타이머)
-		GetWorldTimerManager().SetTimer(LineTimer, this, &AStoryEvent::Play, 0.3f, false);
+		GetWorldTimerManager().SetTimer(LineTimer, this, &AStoryEvent::Play, FMath::Max(StartDelay, 0.05f), false);
+	}
+}
+
+void AStoryEvent::FadeScreen(float FromAlpha, float ToAlpha, float Time)
+{
+	if (AGSD2_ProjectPlayerController* PC = Cast<AGSD2_ProjectPlayerController>(UGameplayStatics::GetPlayerController(this, 0)))
+	{
+		PC->FadeScreen(FromAlpha, ToAlpha, Time);
 	}
 }
 
@@ -72,6 +92,13 @@ void AStoryEvent::Play()
 		{
 			PC->SetViewTargetWithBlend(ViewTarget, 0.f);
 		}
+	}
+
+	// 검은 화면에서 서서히 밝아지기
+	if (FadeInTime > 0.f && !bFadeInStarted)
+	{
+		bFadeInStarted = true;
+		FadeScreen(1.f, 0.f, FadeInTime);
 	}
 
 	if (Lines.Num() > 0)
@@ -109,6 +136,12 @@ void AStoryEvent::ShowNextLine()
 
 	const FStoryLine& Line = Lines[LineIndex];
 	ShowDialogueLine(Line.Speaker, Line.Text);
+
+	// 정해진 줄부터 화면 가운데 카드 표시 (예: 휴대폰 배터리 화면)
+	if (!CardText.IsEmpty() && LineIndex == CardStartLine)
+	{
+		GetWidget()->ShowCard(CardText);
+	}
 	++LineIndex;
 
 	if (Line.Duration > 0.f)
@@ -127,6 +160,31 @@ void AStoryEvent::Finish()
 {
 	bWaitingClick = false;
 	DisableInput(UGameplayStatics::GetPlayerController(this, 0));
+
+	// 서서히 어두워진 뒤(+ 잠깐 검은 화면 유지) 다시 Finish 로 돌아와 나머지를 처리한다
+	if (FadeOutTime > 0.f && !bFadeOutDone)
+	{
+		bFadeOutDone = true;
+		CloseDialogue();
+		if (StoryWidget)
+		{
+			StoryWidget->HideLine();
+		}
+		SetPlayerLocked(true, false);
+		FadeScreen(0.f, 1.f, FadeOutTime);
+		GetWorldTimerManager().SetTimer(LineTimer, this, &AStoryEvent::Finish, FadeOutTime + 0.3f, false);
+		return;
+	}
+	const bool bWasFadedOut = bFadeOutDone;
+	bFadeOutDone = false;
+	bFadeInStarted = false;
+
+	// 예약 완료 화면을 이어서 쓰고 있었다면 닫는다
+	if (ParentEvent)
+	{
+		ParentEvent->CloseReservation();
+		ParentEvent = nullptr;
+	}
 
 	// 진행 표시 / 목표 / 힌트
 	UGSD2FunctionLibrary::SetProgressFlag(this, FinishFlag);
@@ -153,11 +211,17 @@ void AStoryEvent::Finish()
 	{
 		APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
 		UInventoryComponent* Inventory = Pawn ? Pawn->FindComponentByClass<UInventoryComponent>() : nullptr;
+		AGSD2_ProjectPlayerController* MyPC = Cast<AGSD2_ProjectPlayerController>(UGameplayStatics::GetPlayerController(this, 0));
 		for (const FName& ItemID : GiveItems)
 		{
-			if (Inventory)
+			if (Inventory && Inventory->AddItem(ItemID))
 			{
-				Inventory->AddItem(ItemID);
+				// 아이템 획득 알림 (이름은 데이터 테이블 DT_Items 에서)
+				FItemData Data;
+				if (MyPC && Inventory->GetItemData(ItemID, Data))
+				{
+					MyPC->ShowNotice(FText::FromString(Data.DisplayName.ToString() + TEXT(" 획득")));
+				}
 			}
 		}
 	}
@@ -206,9 +270,20 @@ void AStoryEvent::Finish()
 		}
 	}
 
+	// 조작 안내
+	if (Tutorials.Num() > 0)
+	{
+		if (AGSD2_ProjectPlayerController* MyPC = Cast<AGSD2_ProjectPlayerController>(UGameplayStatics::GetPlayerController(this, 0)))
+		{
+			MyPC->ShowTutorials(Tutorials);
+		}
+	}
+
 	// 다음 레벨로 이동 (검은 화면을 유지한 채로)
 	if (!NextLevel.IsNone())
 	{
+		CloseDialogue();
+		GetWidget()->HideLine();
 		GetWidget()->SetBlack(true);
 		UGameplayStatics::OpenLevel(this, NextLevel);
 		return;
@@ -236,6 +311,21 @@ void AStoryEvent::Finish()
 		return;
 	}
 
+	// 예약 화면
+	if (bOpenReservation)
+	{
+		CloseWidget();
+		SetPlayerLocked(true, true);
+
+		ReservationWidget = CreateWidget<UReservationWidget>(UGameplayStatics::GetPlayerController(this, 0), UReservationWidget::StaticClass());
+		if (ReservationWidget)
+		{
+			ReservationWidget->Setup(this);
+			ReservationWidget->AddToViewport(8); // 페이드 화면(9) 아래
+		}
+		return;
+	}
+
 	// 휴대폰 화면
 	if (bOpenPhone)
 	{
@@ -259,9 +349,70 @@ void AStoryEvent::Finish()
 	SetPlayerLocked(false, false);
 	RestoreView();
 
+	// 어두워진 채로 끝났는데 다음 장면이 스스로 밝아지지 않으면 여기서 밝혀 준다
+	if (bWasFadedOut && !(NextEvent && NextEvent->FadeInTime > 0.f && NextEventDelay <= 0.f))
+	{
+		FadeScreen(1.f, 0.f, 0.6f);
+	}
+
+	// 조사 화면으로 바로 들어가기 (예: 서랍을 열면 서랍 속 물건 치우기)
+	if (StartInspect)
+	{
+		if (AGSD2_ProjectPlayerController* MyPC = Cast<AGSD2_ProjectPlayerController>(UGameplayStatics::GetPlayerController(this, 0)))
+		{
+			MyPC->StartInspection(StartInspect);
+		}
+	}
+
+	if (NextEvent)
+	{
+		if (NextEventDelay > 0.f)
+		{
+			GetWorldTimerManager().SetTimer(LineTimer, this, &AStoryEvent::PlayNextEvent, NextEventDelay, false);
+		}
+		else
+		{
+			NextEvent->Play();
+		}
+	}
+}
+
+void AStoryEvent::PlayNextEvent()
+{
 	if (NextEvent)
 	{
 		NextEvent->Play();
+	}
+}
+
+void AStoryEvent::OnReserved()
+{
+	// 버튼 클릭 처리 도중이므로 다음 프레임에 이어서 진행
+	GetWorldTimerManager().SetTimerForNextTick(this, &AStoryEvent::HandleReserved);
+}
+
+void AStoryEvent::HandleReserved()
+{
+	SetPlayerLocked(true, false);
+
+	// 예약 완료 화면은 그대로 두고, 다음 이벤트(출발 독백)가 끝날 때 닫는다
+	if (ReservedEvent)
+	{
+		ReservedEvent->ParentEvent = this;
+		ReservedEvent->Play();
+	}
+	else
+	{
+		CloseReservation();
+	}
+}
+
+void AStoryEvent::CloseReservation()
+{
+	if (ReservationWidget)
+	{
+		ReservationWidget->RemoveFromParent();
+		ReservationWidget = nullptr;
 	}
 }
 
@@ -399,6 +550,13 @@ UStoryWidget* AStoryEvent::GetWidget()
 
 void AStoryEvent::ShowDialogueLine(const FText& Speaker, const FText& Text)
 {
+	// 검은 화면 독백은 대사창 없이 흰 글씨로 (기획서 2단계)
+	if (bNarration)
+	{
+		GetWidget()->ShowNarration(Text);
+		return;
+	}
+
 	// 위젯 블루프린트가 없으면 StoryWidget 의 기본 대사창 사용
 	if (!DialogueWidgetClass)
 	{

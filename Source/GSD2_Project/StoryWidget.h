@@ -24,6 +24,15 @@ public:
 	void Setup(AStoryEvent* InOwnerEvent);
 
 	void ShowLine(const FText& Speaker, const FText& Text);
+
+	// 검은 화면 독백: 대사창 없이 화면 하단 가운데 흰 글씨 (기획서 2단계)
+	void ShowNarration(const FText& Text);
+
+	// 대사창 / 독백 글씨 지우기
+	void HideLine();
+
+	// 화면 가운데 카드 (예: 휴대폰 화면 "배터리 3%")
+	void ShowCard(const FText& Text);
 	void SetBlack(bool bBlack);
 	void ShowChoices(const FText& ChoiceA, const FText& ChoiceB);
 	void ShowEnding(const FText& Title, const FText& FirstButtonLabel);
@@ -59,6 +68,15 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UTextBlock> LineText;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> NarrationText;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UBorder> CardBox;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> CardText;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UVerticalBox> ChoiceBox;

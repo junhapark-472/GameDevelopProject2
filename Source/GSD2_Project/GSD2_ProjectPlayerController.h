@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "GuideWidget.h"
 #include "GSD2_ProjectPlayerController.generated.h"
 
 class UInputMappingContext;
@@ -41,6 +42,15 @@ public:
 
 	/** 짧은 독백을 대사창에 띄우고 Duration 초 뒤에 닫는다 (자물쇠, 퍼즐 결과 등) */
 	void ShowSubtitle(const FText& Speaker, const FText& Text, float Duration);
+
+	/** 조작 안내를 순서대로 화면 위쪽에 띄운다. 각 안내는 해당 키를 누르면(조작을 익히면) 사라진다 */
+	void ShowTutorials(const TArray<FTutorialStep>& Steps);
+
+	/** 아이템 획득 같은 짧은 알림 (Duration 초 뒤에 사라짐) */
+	void ShowNotice(const FText& Text, float Duration = 2.5f);
+
+	/** 화면을 Time 초 동안 From → To 진하기로 검게 바꾼다 (1 = 완전히 검음, Time 0 = 바로) */
+	void FadeScreen(float FromAlpha, float ToAlpha, float Time);
 
 protected:
 
@@ -81,8 +91,38 @@ protected:
 	/** 조사 화면에서 마우스 왼쪽 클릭 */
 	void OnInspectClick();
 
+	/** 조사 화면에서 마우스 왼쪽 버튼을 뗌 (물건 끌기 끝) */
+	void OnInspectRelease();
+
 	/** 조사 화면에서 ESC / 마우스 오른쪽 */
 	void OnInspectExit();
+
+	/** 조작 안내 / 획득 알림 화면 */
+	UPROPERTY()
+	TObjectPtr<UGuideWidget> GuideWidget;
+
+	UGuideWidget* GetGuide();
+
+	/** 아직 보여주지 않은 조작 안내 (앞에서부터 하나씩) */
+	TArray<FTutorialStep> TutorialQueue;
+	bool bTutorialShowing = false;
+	float TutorialElapsed = 0.f;
+
+	FTimerHandle TutorialNextTimer;
+	FTimerHandle NoticeTimer;
+
+	/** 서서히 어두워지기/밝아지기 진행 상태 */
+	float FadeFrom = 0.f;
+	float FadeTo = 0.f;
+	float FadeDuration = 0.f;
+	float FadeStartTime = 0.f;
+	FTimerHandle FadeTimer;
+	void UpdateFade();
+
+	/** 매 프레임 안내에 해당하는 키를 눌렀는지 검사 */
+	void CheckTutorial(float DeltaTime);
+	void ShowNextTutorial();
+	void HideNotice();
 
 	/** 독백용 대사창 위젯 블루프린트 (기본값: 준하 님 WBP_Dialogue) */
 	UPROPERTY(EditDefaultsOnly, Category = "UI")

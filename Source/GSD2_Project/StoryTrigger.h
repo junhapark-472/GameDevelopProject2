@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "InteractableBase.h"
+#include "GuideWidget.h"
 #include "StoryTrigger.generated.h"
 
 class AStoryEvent;
@@ -62,6 +63,13 @@ public:
 	// true 면 한 번 쓰고 사라지지 않고 계속 반복 (예: 이동 제한 구역 독백)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
 	bool bRepeatable = false;
+
+	// 처음 시선을 맞췄을 때 띄울 조작 안내 (예: 휴대폰 → "F키를 눌러 상호작용할 수 있다.")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
+	FTutorialStep FocusTutorial;
+
+	// 위 안내를 이미 보여줬는지 (PlayerController 가 바꾼다)
+	bool bFocusTutorialShown = false;
 
 protected:
 	UFUNCTION()

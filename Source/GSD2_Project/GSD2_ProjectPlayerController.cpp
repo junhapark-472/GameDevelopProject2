@@ -19,6 +19,7 @@
 #include "Components/TextBlock.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
+#include "StoryTrigger.h"
 
 AGSD2_ProjectPlayerController::AGSD2_ProjectPlayerController()
 {
@@ -69,6 +70,121 @@ void AGSD2_ProjectPlayerController::HideSubtitle()
 	}
 }
 
+UGuideWidget* AGSD2_ProjectPlayerController::GetGuide()
+{
+	if (!GuideWidget)
+	{
+		GuideWidget = CreateWidget<UGuideWidget>(this, UGuideWidget::StaticClass());
+		GuideWidget->Setup();
+		GuideWidget->AddToViewport(9); // HUD·인벤토리보다 위, 이야기 화면(10)·대사창(11)보다 아래
+	}
+	return GuideWidget;
+}
+
+void AGSD2_ProjectPlayerController::ShowTutorials(const TArray<FTutorialStep>& Steps)
+{
+	if (Steps.Num() == 0) return;
+
+	TutorialQueue.Append(Steps);
+	if (!bTutorialShowing && !GetWorldTimerManager().IsTimerActive(TutorialNextTimer))
+	{
+		ShowNextTutorial();
+	}
+}
+
+void AGSD2_ProjectPlayerController::ShowNextTutorial()
+{
+	if (TutorialQueue.Num() == 0)
+	{
+		bTutorialShowing = false;
+		GetGuide()->HideTutorial();
+		return;
+	}
+
+	bTutorialShowing = true;
+	TutorialElapsed = 0.f;
+	GetGuide()->ShowTutorial(TutorialQueue[0].Text);
+}
+
+void AGSD2_ProjectPlayerController::CheckTutorial(float DeltaTime)
+{
+	if (!bTutorialShowing || TutorialQueue.Num() == 0) return;
+
+	const FTutorialStep& Step = TutorialQueue[0];
+	TutorialElapsed += DeltaTime;
+
+	bool bDone = Step.Duration > 0.f && TutorialElapsed >= Step.Duration;
+	for (const FKey& Key : Step.HideKeys)
+	{
+		if (Key == EKeys::Mouse2D)
+		{
+			// 마우스를 움직였는지
+			float DeltaX = 0.f, DeltaY = 0.f;
+			GetInputMouseDelta(DeltaX, DeltaY);
+			if (FMath::Abs(DeltaX) + FMath::Abs(DeltaY) > 0.f) bDone = true;
+		}
+		else if (WasInputKeyJustPressed(Key) || IsInputKeyDown(Key))
+		{
+			// 짧게 눌러도 놓치지 않도록 "방금 눌렀는지"도 같이 본다
+			bDone = true;
+		}
+	}
+
+	if (bDone)
+	{
+		// 조작을 확인했으면 잠깐 뒤에 지우고 다음 안내로
+		bTutorialShowing = false;
+		TutorialQueue.RemoveAt(0);
+		GetWorldTimerManager().SetTimer(TutorialNextTimer, this, &AGSD2_ProjectPlayerController::ShowNextTutorial, 1.f, false);
+	}
+}
+
+void AGSD2_ProjectPlayerController::ShowNotice(const FText& Text, float Duration)
+{
+	if (Text.IsEmpty()) return;
+
+	GetGuide()->ShowNotice(Text);
+	GetWorldTimerManager().SetTimer(NoticeTimer, this, &AGSD2_ProjectPlayerController::HideNotice, Duration, false);
+}
+
+void AGSD2_ProjectPlayerController::FadeScreen(float FromAlpha, float ToAlpha, float Time)
+{
+	FadeFrom = FromAlpha;
+	FadeTo = ToAlpha;
+	FadeDuration = Time;
+	FadeStartTime = GetWorld()->GetTimeSeconds();
+
+	GetGuide()->SetFadeAlpha(Time > 0.f ? FromAlpha : ToAlpha);
+	if (Time > 0.f)
+	{
+		// 0.02초마다 진하기를 조금씩 바꾼다 (06강 타이머)
+		GetWorldTimerManager().SetTimer(FadeTimer, this, &AGSD2_ProjectPlayerController::UpdateFade, 0.02f, true);
+	}
+	else
+	{
+		GetWorldTimerManager().ClearTimer(FadeTimer);
+	}
+}
+
+void AGSD2_ProjectPlayerController::UpdateFade()
+{
+	const float Alpha = FMath::Clamp((GetWorld()->GetTimeSeconds() - FadeStartTime) / FadeDuration, 0.f, 1.f);
+	GetGuide()->SetFadeAlpha(FMath::Lerp(FadeFrom, FadeTo, Alpha));
+
+	if (Alpha >= 1.f)
+	{
+		GetWorldTimerManager().ClearTimer(FadeTimer);
+	}
+}
+
+void AGSD2_ProjectPlayerController::HideNotice()
+{
+	if (GuideWidget)
+	{
+		GuideWidget->HideNotice();
+	}
+}
+
 void AGSD2_ProjectPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
@@ -108,6 +224,9 @@ void AGSD2_ProjectPlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
 
+	// 조작 안내: 해당 키를 눌렀는지 매 프레임 검사
+	CheckTutorial(DeltaTime);
+
 	if (!HUDWidget) return;
 
 	// 조사 화면 중에는 조준점/안내 문구를 숨긴다
@@ -117,7 +236,16 @@ void AGSD2_ProjectPlayerController::PlayerTick(float DeltaTime)
 	// 캐릭터의 InteractionComponent 로 지금 바라보는 대상을 찾아 HUD 에 전달
 	const APawn* ControlledPawn = GetPawn();
 	const UInteractionComponent* Interaction = ControlledPawn ? ControlledPawn->FindComponentByClass<UInteractionComponent>() : nullptr;
-	HUDWidget->UpdateInteractPrompt(Interaction ? Interaction->FindInteractable() : nullptr);
+	AInteractableBase* Target = Interaction ? Interaction->FindInteractable() : nullptr;
+	HUDWidget->UpdateInteractPrompt(Target);
+
+	// 처음 시선을 맞췄을 때 조작 안내 (기획서: 휴대폰에 시선을 맞추면 "F키를 눌러 상호작용할 수 있다.")
+	AStoryTrigger* Trigger = Cast<AStoryTrigger>(Target);
+	if (Trigger && !Trigger->FocusTutorial.Text.IsEmpty() && !Trigger->bFocusTutorialShown && !Trigger->GetPromptText().IsEmpty())
+	{
+		Trigger->bFocusTutorialShown = true;
+		ShowTutorials({ Trigger->FocusTutorial });
+	}
 }
 
 void AGSD2_ProjectPlayerController::SetupInputComponent()
@@ -128,6 +256,7 @@ void AGSD2_ProjectPlayerController::SetupInputComponent()
 	if (InputComponent)
 	{
 		InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &AGSD2_ProjectPlayerController::OnInspectClick).bConsumeInput = false;
+		InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, this, &AGSD2_ProjectPlayerController::OnInspectRelease).bConsumeInput = false;
 		InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &AGSD2_ProjectPlayerController::OnInspectExit).bConsumeInput = false;
 		InputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &AGSD2_ProjectPlayerController::OnInspectExit).bConsumeInput = false;
 
@@ -217,11 +346,23 @@ void AGSD2_ProjectPlayerController::OnInspectClick()
 {
 	if (!CurrentStation) return;
 
+	// 누른 순간을 먼저 알려준다 (물건 끌기 시작 등)
+	CurrentStation->HandleInspectPress();
+	if (!CurrentStation) return; // 누르자마자 조사가 끝났을 수도 있음
+
 	// 마우스 커서 위치로 라인 트레이스 (05강) 해서 맞은 물체를 조사 오브젝트에 전달
 	FHitResult Hit;
 	if (GetHitResultUnderCursor(ECC_Visibility, false, Hit))
 	{
 		CurrentStation->HandleInspectClick(Hit);
+	}
+}
+
+void AGSD2_ProjectPlayerController::OnInspectRelease()
+{
+	if (CurrentStation)
+	{
+		CurrentStation->HandleInspectRelease();
 	}
 }
 

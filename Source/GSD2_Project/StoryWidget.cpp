@@ -55,6 +55,30 @@ void UStoryWidget::Setup(AStoryEvent* InOwnerEvent)
 		LineSlot->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
 	}
 
+	// 2-1) 검은 화면 독백용 흰 글씨 (대사창 없이 하단 가운데)
+	NarrationText = MakeText(FText::GetEmpty(), 24.f);
+	NarrationText->SetAutoWrapText(true);
+	if (UCanvasPanelSlot* NarrationSlot = Canvas->AddChildToCanvas(NarrationText))
+	{
+		NarrationSlot->SetAnchors(FAnchors(0.1f, 0.8f, 0.9f, 0.92f));
+		NarrationSlot->SetOffsets(FMargin(0.f));
+	}
+	NarrationText->SetVisibility(ESlateVisibility::Hidden);
+
+	// 2-2) 화면 가운데 카드 (휴대폰 화면 등)
+	CardBox = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
+	CardBox->SetBrushColor(FLinearColor(0.02f, 0.02f, 0.03f, 0.95f));
+	CardBox->SetPadding(FMargin(60.f, 50.f));
+	if (UCanvasPanelSlot* CardSlot = Canvas->AddChildToCanvas(CardBox))
+	{
+		CardSlot->SetAnchors(FAnchors(0.5f, 0.4f));
+		CardSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+		CardSlot->SetAutoSize(true);
+	}
+	CardText = MakeText(FText::GetEmpty(), 26.f);
+	CardBox->SetContent(CardText);
+	CardBox->SetVisibility(ESlateVisibility::Collapsed);
+
 	// 3) 화면 가운데 선택지
 	ChoiceBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	if (UCanvasPanelSlot* ChoiceSlot = Canvas->AddChildToCanvas(ChoiceBox))
@@ -82,6 +106,24 @@ void UStoryWidget::ShowLine(const FText& Speaker, const FText& Text)
 	SpeakerText->SetText(Speaker);
 	SpeakerText->SetVisibility(Speaker.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 	LineText->SetText(Text);
+}
+
+void UStoryWidget::ShowNarration(const FText& Text)
+{
+	NarrationText->SetText(Text);
+	NarrationText->SetVisibility(ESlateVisibility::HitTestInvisible);
+}
+
+void UStoryWidget::HideLine()
+{
+	DialogueBox->SetVisibility(ESlateVisibility::Hidden);
+	NarrationText->SetVisibility(ESlateVisibility::Hidden);
+}
+
+void UStoryWidget::ShowCard(const FText& Text)
+{
+	CardText->SetText(Text);
+	CardBox->SetVisibility(Text.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 }
 
 void UStoryWidget::SetBlack(bool bBlack)

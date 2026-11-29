@@ -67,6 +67,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
 	bool bBlackScreen = false;
 
+	// 대사가 나오는 동안 이 카메라로 화면 전환 (예: 집 책상 노트북 화면), 끝나면 1인칭으로 복귀
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
+	TObjectPtr<AActor> ViewTarget;
+
 	// ---- 끝났을 때 ----
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")
 	FName FinishFlag;
@@ -189,6 +193,9 @@ private:
 	// 대사 한 줄 표시 / 대사창 닫기
 	void ShowDialogueLine(const FText& Speaker, const FText& Text);
 	void CloseDialogue();
+
+	// ViewTarget 카메라에서 1인칭 시점으로 돌아가기
+	void RestoreView();
 
 	int32 LineIndex = 0;
 	FTimerHandle LineTimer;

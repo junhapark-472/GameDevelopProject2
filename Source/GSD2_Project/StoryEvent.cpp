@@ -44,6 +44,15 @@ void AStoryEvent::Play()
 {
 	LineIndex = 0;
 
+	// 카메라 전환 (InspectStation 과 같은 SetViewTargetWithBlend)
+	if (ViewTarget)
+	{
+		if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
+		{
+			PC->SetViewTargetWithBlend(ViewTarget, 0.f);
+		}
+	}
+
 	if (Lines.Num() > 0)
 	{
 		SetPlayerLocked(bLockPlayer, false);
@@ -219,10 +228,21 @@ void AStoryEvent::Finish()
 
 	CloseWidget();
 	SetPlayerLocked(false, false);
+	RestoreView();
 
 	if (NextEvent)
 	{
 		NextEvent->Play();
+	}
+}
+
+void AStoryEvent::RestoreView()
+{
+	if (!ViewTarget) return;
+
+	if (APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0))
+	{
+		PC->SetViewTargetWithBlend(PC->GetPawn(), 0.f);
 	}
 }
 

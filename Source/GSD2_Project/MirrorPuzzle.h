@@ -77,6 +77,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet")
 	FName RequiredFlag = TEXT("DrainChecked");
 
+	// 물을 틀면 남길 진행 표시 (거울 조사 지점이 이 표시를 보고 나타난다)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet")
+	FName TurnOnFlag = TEXT("FaucetOn");
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet")
 	FString TurnOnMessage = TEXT("뜨거운 물을 틀었다. 김이 올라온다...");
 

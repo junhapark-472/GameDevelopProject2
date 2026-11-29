@@ -16,11 +16,57 @@
 #include "GameFramework/Pawn.h"
 #include "InventoryComponent.h"
 #include "InventoryWidget.h"
+#include "Components/TextBlock.h"
+#include "TimerManager.h"
+#include "UObject/ConstructorHelpers.h"
 
 AGSD2_ProjectPlayerController::AGSD2_ProjectPlayerController()
 {
 	// set the player camera manager class
 	PlayerCameraManagerClass = AGSD2_ProjectCameraManager::StaticClass();
+
+	// 독백도 준하 님 대사창(WBP_Dialogue)으로 표시
+	static ConstructorHelpers::FClassFinder<UUserWidget> DialogueClass(TEXT("/Game/UI/WBP_Dialogue"));
+	if (DialogueClass.Succeeded())
+	{
+		SubtitleWidgetClass = DialogueClass.Class;
+	}
+}
+
+void AGSD2_ProjectPlayerController::ShowSubtitle(const FText& Speaker, const FText& Text, float Duration)
+{
+	if (!SubtitleWidgetClass) return;
+
+	if (!SubtitleWidget)
+	{
+		SubtitleWidget = CreateWidget<UUserWidget>(this, SubtitleWidgetClass);
+		SubtitleWidget->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+	if (!SubtitleWidget->IsInViewport())
+	{
+		SubtitleWidget->AddToViewport(12);
+	}
+
+	// 위젯 블루프린트 안의 글자칸을 이름으로 찾아 내용 넣기
+	if (UTextBlock* SpeakerText = Cast<UTextBlock>(SubtitleWidget->GetWidgetFromName(TEXT("SpeakerText"))))
+	{
+		SpeakerText->SetText(Speaker);
+	}
+	if (UTextBlock* LineText = Cast<UTextBlock>(SubtitleWidget->GetWidgetFromName(TEXT("LineText"))))
+	{
+		LineText->SetText(Text);
+	}
+
+	// Duration 초 뒤에 닫기 (06강 타이머)
+	GetWorldTimerManager().SetTimer(SubtitleTimer, this, &AGSD2_ProjectPlayerController::HideSubtitle, Duration, false);
+}
+
+void AGSD2_ProjectPlayerController::HideSubtitle()
+{
+	if (SubtitleWidget)
+	{
+		SubtitleWidget->RemoveFromParent();
+	}
 }
 
 void AGSD2_ProjectPlayerController::BeginPlay()

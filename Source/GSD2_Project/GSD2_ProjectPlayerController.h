@@ -39,6 +39,9 @@ public:
 	/** E 키: 인벤토리 화면 열기 / 닫기 */
 	void ToggleInventory();
 
+	/** 짧은 독백을 대사창에 띄우고 Duration 초 뒤에 닫는다 (자물쇠, 퍼즐 결과 등) */
+	void ShowSubtitle(const FText& Speaker, const FText& Text, float Duration);
+
 protected:
 
 	/** Input Mapping Contexts */
@@ -80,6 +83,17 @@ protected:
 
 	/** 조사 화면에서 ESC / 마우스 오른쪽 */
 	void OnInspectExit();
+
+	/** 독백용 대사창 위젯 블루프린트 (기본값: 준하 님 WBP_Dialogue) */
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UUserWidget> SubtitleWidgetClass;
+
+	UPROPERTY()
+	TObjectPtr<UUserWidget> SubtitleWidget;
+
+	FTimerHandle SubtitleTimer;
+
+	void HideSubtitle();
 
 	/** 열려 있는 인벤토리 화면 (닫혀 있으면 nullptr) */
 	UPROPERTY()

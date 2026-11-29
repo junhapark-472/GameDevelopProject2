@@ -91,12 +91,12 @@ void ACodeLock::TryOpen()
 
 	if (Current != Code)
 	{
-		UGSD2FunctionLibrary::ShowMessage(WrongMessage, FLinearColor(1.f, 0.4f, 0.4f), 2.f);
+		UGSD2FunctionLibrary::ShowMonologue(this, WrongMessage);
 		return;
 	}
 
 	bSolved = true;
-	UGSD2FunctionLibrary::ShowMessage(SolvedMessage, FLinearColor::Green);
+	UGSD2FunctionLibrary::ShowMonologue(this, SolvedMessage);
 
 	if (DoorToUnlock)
 	{

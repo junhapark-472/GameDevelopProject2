@@ -17,6 +17,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GSD2")
 	static void ShowMessage(const FString& Message, FLinearColor Color = FLinearColor(1.f, 1.f, 1.f), float Duration = 3.f);
 
+	// 주인공 독백을 화면 하단 대사창(준하 님 WBP_Dialogue)에 잠깐 띄운다 (비어 있으면 아무것도 안 함)
+	UFUNCTION(BlueprintCallable, Category = "GSD2", meta = (WorldContext = "WorldContextObject"))
+	static void ShowMonologue(const UObject* WorldContextObject, const FString& Message, float Duration = 2.5f);
+
 	// GameInstance 에 진행 표시(Flag) 남기기 (비어 있으면 아무것도 안 함)
 	UFUNCTION(BlueprintCallable, Category = "GSD2", meta = (WorldContext = "WorldContextObject"))
 	static void SetProgressFlag(const UObject* WorldContextObject, FName Flag);

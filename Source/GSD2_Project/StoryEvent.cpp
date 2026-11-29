@@ -14,6 +14,8 @@
 #include "Components/TextBlock.h"
 #include "Blueprint/UserWidget.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Kismet/KismetMathLibrary.h"
+#include "Camera/PlayerCameraManager.h"
 
 AStoryEvent::AStoryEvent()
 {
@@ -43,6 +45,25 @@ void AStoryEvent::BeginPlay()
 void AStoryEvent::Play()
 {
 	LineIndex = 0;
+
+	APlayerController* MyPC = UGameplayStatics::GetPlayerController(this, 0);
+	APawn* MyPawn = UGameplayStatics::GetPlayerPawn(this, 0);
+
+	UGSD2FunctionLibrary::UpdateObjectiveAndHint(this, StartObjective, FText::GetEmpty());
+
+	// 플레이어 위치 옮기기
+	if (PlayerMoveTarget && MyPC && MyPawn)
+	{
+		MyPawn->SetActorLocation(PlayerMoveTarget->GetActorLocation(), false, nullptr, ETeleportType::TeleportPhysics);
+		MyPC->SetControlRotation(PlayerMoveTarget->GetActorRotation());
+	}
+
+	// 대상 쪽으로 시점 돌리기 (05강 FindLookAtRotation)
+	if (LookAtTarget && MyPC && MyPawn)
+	{
+		const FVector EyeLocation = MyPawn->GetPawnViewLocation();
+		MyPC->SetControlRotation(UKismetMathLibrary::FindLookAtRotation(EyeLocation, LookAtTarget->GetActorLocation()));
+	}
 
 	// 카메라 전환 (InspectStation 과 같은 SetViewTargetWithBlend)
 	if (ViewTarget)
@@ -110,6 +131,14 @@ void AStoryEvent::Finish()
 	// 진행 표시 / 목표 / 힌트
 	UGSD2FunctionLibrary::SetProgressFlag(this, FinishFlag);
 	UGSD2FunctionLibrary::UpdateObjectiveAndHint(this, NextObjective, NextHint);
+
+	if (bRadioNormal)
+	{
+		if (UGSD2GameInstance* GameInstance = Cast<UGSD2GameInstance>(UGameplayStatics::GetGameInstance(this)))
+		{
+			GameInstance->SetRadioNoiseOnly(false);
+		}
+	}
 
 	if (bRadioNoiseOnly)
 	{

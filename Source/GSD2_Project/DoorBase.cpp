@@ -103,7 +103,7 @@ void ADoorBase::Interact_Implementation(AActor* Interactor)
 
 		if (!bHasKey)
 		{
-			UGSD2FunctionLibrary::ShowMessage(LockedMessage, FLinearColor::Red, 2.f);
+			UGSD2FunctionLibrary::ShowMonologue(this, LockedMessage);
 			return;
 		}
 

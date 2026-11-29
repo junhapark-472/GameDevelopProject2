@@ -58,7 +58,7 @@ void AInspectStation::OnInspectStart()
 	if (!bInspectedOnce)
 	{
 		bInspectedOnce = true;
-		UGSD2FunctionLibrary::ShowMessage(FirstInspectMessage);
+		UGSD2FunctionLibrary::ShowMonologue(this, FirstInspectMessage);
 		UGSD2FunctionLibrary::SetProgressFlag(this, InspectFlag);
 	}
 }

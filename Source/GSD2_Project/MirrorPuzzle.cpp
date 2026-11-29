@@ -68,7 +68,7 @@ void AFoggedMirror::FinishReveal()
 	CodeText->SetText(FText::FromString(Code));
 	CodeText->SetHiddenInGame(false);
 
-	UGSD2FunctionLibrary::ShowMessage(RevealMessage, FLinearColor(0.7f, 0.85f, 1.f));
+	UGSD2FunctionLibrary::ShowMonologue(this, RevealMessage);
 }
 
 // ---------------- AFaucet ----------------
@@ -99,12 +99,13 @@ void AFaucet::Interact_Implementation(AActor* Interactor)
 
 	if (bTurnedOn)
 	{
-		UGSD2FunctionLibrary::ShowMessage(AlreadyOnMessage);
+		UGSD2FunctionLibrary::ShowMonologue(this, AlreadyOnMessage);
 		return;
 	}
 
 	bTurnedOn = true;
-	UGSD2FunctionLibrary::ShowMessage(TurnOnMessage);
+	UGSD2FunctionLibrary::SetProgressFlag(this, TurnOnFlag);
+	UGSD2FunctionLibrary::ShowMonologue(this, TurnOnMessage);
 
 	if (Mirror)
 	{

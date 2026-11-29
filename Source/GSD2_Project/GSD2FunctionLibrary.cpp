@@ -1,5 +1,6 @@
 ﻿#include "GSD2FunctionLibrary.h"
 #include "GSD2GameInstance.h"
+#include "GSD2_ProjectPlayerController.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/SceneComponent.h"
 #include "Engine/Engine.h"
@@ -10,6 +11,21 @@ void UGSD2FunctionLibrary::ShowMessage(const FString& Message, FLinearColor Colo
 	if (GEngine && !Message.IsEmpty())
 	{
 		GEngine->AddOnScreenDebugMessage(-1, Duration, Color.ToFColor(true), Message);
+	}
+}
+
+void UGSD2FunctionLibrary::ShowMonologue(const UObject* WorldContextObject, const FString& Message, float Duration)
+{
+	if (Message.IsEmpty()) return;
+
+	AGSD2_ProjectPlayerController* PC = Cast<AGSD2_ProjectPlayerController>(UGameplayStatics::GetPlayerController(WorldContextObject, 0));
+	if (PC)
+	{
+		PC->ShowSubtitle(FText::FromString(TEXT("김상명")), FText::FromString(Message), Duration);
+	}
+	else
+	{
+		ShowMessage(Message);
 	}
 }
 

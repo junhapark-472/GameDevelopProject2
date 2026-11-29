@@ -152,7 +152,7 @@ void APuzzleManager::CheckSolved()
 	}
 
 	bSolved = true;
-	UGSD2FunctionLibrary::ShowMessage(SolvedMessage, FLinearColor::Green);
+	UGSD2FunctionLibrary::ShowMonologue(this, SolvedMessage);
 
 	if (DoorToUnlock)
 	{

@@ -71,6 +71,18 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
 	TObjectPtr<AActor> ViewTarget;
 
+	// 시작할 때 플레이어가 이 대상을 바라보게 한다 (예: 호출 벨 뒤에 나타난 직원)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
+	TObjectPtr<AActor> LookAtTarget;
+
+	// 시작할 때 플레이어를 이 위치/방향으로 옮긴다 (예: 카페 건물 앞 도착 지점)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
+	TObjectPtr<AActor> PlayerMoveTarget;
+
+	// 시작할 때 바로 바꿀 현재 목표 (맵에 도착하자마자 보여야 하는 목표)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
+	FText StartObjective;
+
 	// ---- 끝났을 때 ----
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")
 	FName FinishFlag;
@@ -84,6 +96,10 @@ public:
 	// true 면 이후 Q 무전기는 잡음만 (준하 님 GameInstance 기능 사용)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")
 	bool bRadioNoiseOnly = false;
+
+	// true 면 무전기 힌트를 다시 정상으로 (방탈출 입장 후부터 무전기 사용)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")
+	bool bRadioNormal = false;
 
 	// 인벤토리에 넣어줄 아이템
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")

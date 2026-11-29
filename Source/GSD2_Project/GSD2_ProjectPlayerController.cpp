@@ -14,6 +14,8 @@
 #include "InspectStation.h"
 #include "Components/InputComponent.h"
 #include "GameFramework/Pawn.h"
+#include "InventoryComponent.h"
+#include "InventoryWidget.h"
 
 AGSD2_ProjectPlayerController::AGSD2_ProjectPlayerController()
 {
@@ -82,6 +84,9 @@ void AGSD2_ProjectPlayerController::SetupInputComponent()
 		InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &AGSD2_ProjectPlayerController::OnInspectClick).bConsumeInput = false;
 		InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &AGSD2_ProjectPlayerController::OnInspectExit).bConsumeInput = false;
 		InputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &AGSD2_ProjectPlayerController::OnInspectExit).bConsumeInput = false;
+
+		// 인벤토리 (기획서 조작법: E)
+		InputComponent->BindKey(EKeys::E, IE_Pressed, this, &AGSD2_ProjectPlayerController::ToggleInventory).bConsumeInput = false;
 	}
 
 	// only add IMCs for local player controllers
@@ -176,8 +181,48 @@ void AGSD2_ProjectPlayerController::OnInspectClick()
 
 void AGSD2_ProjectPlayerController::OnInspectExit()
 {
-	if (CurrentStation)
+	if (InventoryWidget)
+	{
+		ToggleInventory();
+	}
+	else if (CurrentStation)
 	{
 		EndInspection();
 	}
+}
+
+void AGSD2_ProjectPlayerController::ToggleInventory()
+{
+	// 닫기
+	if (InventoryWidget)
+	{
+		InventoryWidget->RemoveFromParent();
+		InventoryWidget = nullptr;
+
+		ResetIgnoreMoveInput();
+		ResetIgnoreLookInput();
+		bShowMouseCursor = false;
+		SetInputMode(FInputModeGameOnly());
+		return;
+	}
+
+	// 조사 화면이나 대사 중(이동이 막혀 있을 때)에는 열지 않는다
+	if (IsInspecting() || IsMoveInputIgnored()) return;
+
+	UInventoryComponent* Inventory = GetPawn() ? GetPawn()->FindComponentByClass<UInventoryComponent>() : nullptr;
+	if (!Inventory) return;
+
+	// 열기 (08강: 위젯 만들기 → 화면에 추가 → 마우스 커서 표시)
+	InventoryWidget = CreateWidget<UInventoryWidget>(this, UInventoryWidget::StaticClass());
+	InventoryWidget->Setup(Inventory);
+	InventoryWidget->AddToViewport(5);
+
+	SetIgnoreMoveInput(true);
+	SetIgnoreLookInput(true);
+	bShowMouseCursor = true;
+
+	FInputModeGameAndUI InputMode;
+	InputMode.SetHideCursorDuringCapture(false);
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	SetInputMode(InputMode);
 }

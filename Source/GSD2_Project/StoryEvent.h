@@ -8,7 +8,7 @@ class ADoorBase;
 class UStoryWidget;
 class UPhoneWidget;
 
-// 대사 한 줄 (말하는 사람 + 내용 + 보여줄 시간)
+// 대사 한 줄 (말하는 사람 + 내용)
 USTRUCT(BlueprintType)
 struct FStoryLine
 {
@@ -21,12 +21,13 @@ struct FStoryLine
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story", meta = (MultiLine = true))
 	FText Text;
 
+	// 0 이면 마우스 왼쪽 클릭으로 다음 대사 (기획서 방식), 0 보다 크면 그 시간 뒤 자동으로 넘어감
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
-	float Duration = 2.5f;
+	float Duration = 0.f;
 };
 
-// 이야기 이벤트 (11~15 씬: 범인 공개, 경찰 신고, 엔딩 등)
-// - Play() 하면 대사를 차례로 화면 하단에 보여주고 (06강 타이머)
+// 이야기 이벤트 (메인 메뉴, 독백, 직원 대화, 범인 공개, 경찰 신고, 엔딩 등)
+// - Play() 하면 대사를 한 줄씩 화면 하단에 보여주고, 마우스 왼쪽 클릭으로 넘긴다 (04강 키 바인딩)
 // - 끝나면 진행 표시/목표/힌트를 바꾸고, 문 잠금 해제, 아이템 지급, 다음 이벤트 연결
 // - 선택지, 엔딩 화면, 휴대폰 화면도 이 이벤트에서 띄운다
 UCLASS()
@@ -37,8 +38,14 @@ class GSD2_PROJECT_API AStoryEvent : public AActor
 public:
 	AStoryEvent();
 
+	virtual void BeginPlay() override;
+
 	UFUNCTION(BlueprintCallable, Category = "Story")
 	void Play();
+
+	// true 면 레벨이 시작될 때 자동으로 재생 (메인 메뉴, 맵 도착 독백 등)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
+	bool bPlayOnStart = false;
 
 	// 위젯 버튼에서 호출
 	void OnChoice(int32 Index);
@@ -81,8 +88,20 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")
 	TArray<FName> HideActorNames;
 
+	// 인벤토리에서 뺄 아이템 (예: 로비에서 휴대폰 반납)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")
+	TArray<FName> RemoveItems;
+
+	// 다시 보이게 할 맵 액터 이름 (예: 호출 벨을 누르면 나타나는 직원)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")
+	TArray<FName> ShowActorNames;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")
 	TArray<TObjectPtr<ADoorBase>> UnlockDoors;
+
+	// 비어 있지 않으면 끝난 뒤 이 레벨로 이동 (예: 집 → 카페 건물 앞)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")
+	FName NextLevel;
 
 	// 이어서 재생할 이벤트
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")
@@ -122,8 +141,25 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Ending")
 	TObjectPtr<AStoryEvent> RetryEvent;
 
+	// 메인 메뉴처럼 첫 번째 버튼을 다르게 쓰고 싶을 때 (예: [새 게임] → 도입부 이벤트 재생)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Ending")
+	FText FirstButtonText;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Ending")
+	TObjectPtr<AStoryEvent> FirstButtonEvent;
+
+	// [처음부터 다시하기] 로 갈 레벨 (비우면 지금 레벨을 다시 시작)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Ending")
+	FName RestartLevel;
+
 private:
 	void ShowNextLine();
+
+	// 마우스 왼쪽 클릭 → 다음 대사
+	void OnClickNext();
+	bool bWaitingClick = false;
+	bool bClickBound = false;
+
 	void Finish();
 	void SetPlayerLocked(bool bLocked, bool bShowCursor);
 	UStoryWidget* GetWidget();

@@ -10,6 +10,7 @@ class UInputMappingContext;
 class UUserWidget;
 class UGameHUDWidget;
 class AInspectStation;
+class UInventoryWidget;
 
 /**
  *  Simple first person Player Controller
@@ -34,6 +35,9 @@ public:
 
 	/** 조사 화면이 열려 있는지 */
 	bool IsInspecting() const { return CurrentStation != nullptr; }
+
+	/** E 키: 인벤토리 화면 열기 / 닫기 */
+	void ToggleInventory();
 
 protected:
 
@@ -76,6 +80,10 @@ protected:
 
 	/** 조사 화면에서 ESC / 마우스 오른쪽 */
 	void OnInspectExit();
+
+	/** 열려 있는 인벤토리 화면 (닫혀 있으면 nullptr) */
+	UPROPERTY()
+	TObjectPtr<UInventoryWidget> InventoryWidget;
 
 	/** 지금 조사 중인 오브젝트 */
 	UPROPERTY()

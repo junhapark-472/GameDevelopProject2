@@ -10,12 +10,24 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "TimerManager.h"
+#include "Components/InputComponent.h"
 
 AStoryEvent::AStoryEvent()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+}
+
+void AStoryEvent::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (bPlayOnStart)
+	{
+		// 플레이어와 HUD 가 준비될 시간을 조금 준 뒤 재생 (06강 타이머)
+		GetWorldTimerManager().SetTimer(LineTimer, this, &AStoryEvent::Play, 0.3f, false);
+	}
 }
 
 void AStoryEvent::Play()
@@ -26,7 +38,24 @@ void AStoryEvent::Play()
 	{
 		SetPlayerLocked(bLockPlayer, false);
 		GetWidget()->SetBlack(bBlackScreen);
+
+		// 마우스 왼쪽 버튼으로 대사 넘기기 (04강 키 바인딩)
+		APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+		EnableInput(PC);
+		if (InputComponent && !bClickBound)
+		{
+			InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &AStoryEvent::OnClickNext).bConsumeInput = false;
+			bClickBound = true;
+		}
 	}
+	ShowNextLine();
+}
+
+void AStoryEvent::OnClickNext()
+{
+	if (!bWaitingClick) return;
+
+	bWaitingClick = false;
 	ShowNextLine();
 }
 
@@ -42,12 +71,23 @@ void AStoryEvent::ShowNextLine()
 	GetWidget()->ShowLine(Line.Speaker, Line.Text);
 	++LineIndex;
 
-	// 이 줄의 시간이 지나면 다음 줄 (06강 타이머)
-	GetWorldTimerManager().SetTimer(LineTimer, this, &AStoryEvent::ShowNextLine, FMath::Max(Line.Duration, 0.1f), false);
+	if (Line.Duration > 0.f)
+	{
+		// 시간이 정해진 줄은 그 시간이 지나면 자동으로 다음 줄 (06강 타이머)
+		GetWorldTimerManager().SetTimer(LineTimer, this, &AStoryEvent::ShowNextLine, Line.Duration, false);
+	}
+	else
+	{
+		// 나머지는 클릭을 기다린다
+		bWaitingClick = true;
+	}
 }
 
 void AStoryEvent::Finish()
 {
+	bWaitingClick = false;
+	DisableInput(UGameplayStatics::GetPlayerController(this, 0));
+
 	// 진행 표시 / 목표 / 힌트
 	UGSD2FunctionLibrary::SetProgressFlag(this, FinishFlag);
 	UGSD2FunctionLibrary::UpdateObjectiveAndHint(this, NextObjective, NextHint);
@@ -74,17 +114,38 @@ void AStoryEvent::Finish()
 		}
 	}
 
-	// 맵 액터 숨기기 (이름으로 찾기)
-	if (HideActorNames.Num() > 0)
+	// 아이템 빼기
+	if (RemoveItems.Num() > 0)
+	{
+		APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
+		UInventoryComponent* Inventory = Pawn ? Pawn->FindComponentByClass<UInventoryComponent>() : nullptr;
+		for (const FName& ItemID : RemoveItems)
+		{
+			if (Inventory)
+			{
+				Inventory->RemoveItem(ItemID);
+			}
+		}
+	}
+
+	// 맵 액터 숨기기 / 다시 보이기 (이름으로 찾기)
+	if (HideActorNames.Num() > 0 || ShowActorNames.Num() > 0)
 	{
 		TArray<AActor*> FoundActors;
 		UGameplayStatics::GetAllActorsOfClass(this, AActor::StaticClass(), FoundActors);
 		for (AActor* Actor : FoundActors)
 		{
-			if (Actor && HideActorNames.Contains(Actor->GetFName()))
+			if (!Actor) continue;
+
+			if (HideActorNames.Contains(Actor->GetFName()))
 			{
 				Actor->SetActorHiddenInGame(true);
 				Actor->SetActorEnableCollision(false);
+			}
+			else if (ShowActorNames.Contains(Actor->GetFName()))
+			{
+				Actor->SetActorHiddenInGame(false);
+				Actor->SetActorEnableCollision(true);
 			}
 		}
 	}
@@ -97,11 +158,25 @@ void AStoryEvent::Finish()
 		}
 	}
 
-	// 엔딩 화면
+	// 다음 레벨로 이동 (검은 화면을 유지한 채로)
+	if (!NextLevel.IsNone())
+	{
+		GetWidget()->SetBlack(true);
+		UGameplayStatics::OpenLevel(this, NextLevel);
+		return;
+	}
+
+	// 엔딩 화면 (메인 메뉴도 같은 화면을 쓴다)
 	if (!EndingTitle.IsEmpty())
 	{
+		FText FirstLabel = FirstButtonText;
+		if (FirstLabel.IsEmpty())
+		{
+			FirstLabel = FText::FromString(RetryEvent ? TEXT("선택지로 돌아가기") : TEXT("처음부터 다시하기"));
+		}
+
 		SetPlayerLocked(true, true);
-		GetWidget()->ShowEnding(EndingTitle, RetryEvent != nullptr);
+		GetWidget()->ShowEnding(EndingTitle, FirstLabel);
 		return;
 	}
 
@@ -143,7 +218,7 @@ void AStoryEvent::Finish()
 void AStoryEvent::ShowChoicesOnly()
 {
 	SetPlayerLocked(true, true);
-	GetWidget()->SetBlack(false);
+	GetWidget()->SetBlack(bBlackScreen);
 	GetWidget()->ShowChoices(ChoiceTextA, ChoiceTextB);
 }
 
@@ -177,7 +252,14 @@ void AStoryEvent::HandleEndingButton()
 	const int32 Index = PendingIndex;
 	if (Index == 0)
 	{
-		if (RetryEvent)
+		if (FirstButtonEvent)
+		{
+			// 메인 메뉴 [새 게임] 등
+			CloseWidget();
+			SetPlayerLocked(false, false);
+			FirstButtonEvent->Play();
+		}
+		else if (RetryEvent)
 		{
 			// 선택지로 돌아가기
 			CloseWidget();
@@ -190,7 +272,8 @@ void AStoryEvent::HandleEndingButton()
 			{
 				GameInstance->ResetProgress();
 			}
-			UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this)));
+			const FName LevelToOpen = RestartLevel.IsNone() ? FName(*UGameplayStatics::GetCurrentLevelName(this)) : RestartLevel;
+			UGameplayStatics::OpenLevel(this, LevelToOpen);
 		}
 		return;
 	}

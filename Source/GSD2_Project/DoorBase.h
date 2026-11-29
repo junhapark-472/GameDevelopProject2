@@ -68,6 +68,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door", meta = (EditCondition = "bSlide"))
 	FVector SlideOffset = FVector(0.f, 30.f, 0.f);
 
+	// 모델이 처음부터 열린 모양으로 만들어진 서랍용: 게임이 시작되면 이만큼 밀어 넣어 닫아 둔다
+	// (AttachedActorNames 로 붙인 안의 물건도 같이 들어간다)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door", meta = (EditCondition = "bSlide"))
+	FVector ClosedOffset = FVector::ZeroVector;
+
 	// true 면 한 번 열면 닫히지 않고, 열린 뒤에는 조준 대상에서 빠진다
 	// (서랍 안 열쇠처럼 안에 있는 물건을 바로 집을 수 있도록)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door")
@@ -108,6 +113,9 @@ public:
 private:
 	// 0 = 닫힘, 1 = 열림
 	float OpenAlpha = 0.f;
+
+	// AttachedActorNames 의 액터를 문/서랍 모델에 붙이기
+	void AttachActors();
 
 	bool bOpenEventPlayed = false;
 };

@@ -95,18 +95,22 @@ void UStoryWidget::ShowChoices(const FText& ChoiceA, const FText& ChoiceB)
 
 	UButton* ButtonA = MakeButton(ChoiceA, 26.f);
 	ButtonA->OnClicked.AddDynamic(this, &UStoryWidget::OnChoiceAClicked);
-	UButton* ButtonB = MakeButton(ChoiceB, 26.f);
-	ButtonB->OnClicked.AddDynamic(this, &UStoryWidget::OnChoiceBClicked);
-
 	ChoiceBox->AddChildToVerticalBox(ButtonA);
-	if (UVerticalBoxSlot* SlotB = ChoiceBox->AddChildToVerticalBox(ButtonB))
+
+	// 두 번째 선택지는 있을 때만 (예: 예약 화면은 [예약하기] 하나)
+	if (!ChoiceB.IsEmpty())
 	{
-		SlotB->SetPadding(FMargin(0.f, 16.f, 0.f, 0.f));
+		UButton* ButtonB = MakeButton(ChoiceB, 26.f);
+		ButtonB->OnClicked.AddDynamic(this, &UStoryWidget::OnChoiceBClicked);
+		if (UVerticalBoxSlot* SlotB = ChoiceBox->AddChildToVerticalBox(ButtonB))
+		{
+			SlotB->SetPadding(FMargin(0.f, 16.f, 0.f, 0.f));
+		}
 	}
 	ChoiceBox->SetVisibility(ESlateVisibility::Visible);
 }
 
-void UStoryWidget::ShowEnding(const FText& Title, bool bCanRetry)
+void UStoryWidget::ShowEnding(const FText& Title, const FText& FirstButtonLabel)
 {
 	SetBlack(true);
 	DialogueBox->SetVisibility(ESlateVisibility::Hidden);
@@ -116,7 +120,7 @@ void UStoryWidget::ShowEnding(const FText& Title, bool bCanRetry)
 	UTextBlock* TitleText = MakeText(Title, 56.f);
 	EndingBox->AddChildToVerticalBox(TitleText);
 
-	UButton* FirstButton = MakeButton(FText::FromString(bCanRetry ? TEXT("선택지로 돌아가기") : TEXT("처음부터 다시하기")), 20.f);
+	UButton* FirstButton = MakeButton(FirstButtonLabel, 20.f);
 	FirstButton->OnClicked.AddDynamic(this, &UStoryWidget::OnEndingFirstClicked);
 	if (UVerticalBoxSlot* FirstSlot = EndingBox->AddChildToVerticalBox(FirstButton))
 	{

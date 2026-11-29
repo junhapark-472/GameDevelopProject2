@@ -40,6 +40,17 @@ void ADoorBase::BeginPlay()
 {
 	Super::BeginPlay();
 
+	AttachActors();
+
+	// 열린 모양의 서랍 모델을 닫힌 위치로 밀어 넣기 (붙인 물건도 같이 움직임)
+	if (bSlide && !ClosedOffset.IsZero())
+	{
+		DoorMesh->AddRelativeLocation(ClosedOffset);
+	}
+}
+
+void ADoorBase::AttachActors()
+{
 	if (AttachedActorNames.Num() == 0) return;
 
 	// 이름이 같은 액터를 찾아 문/서랍에 붙인다 (열면 같이 움직임)

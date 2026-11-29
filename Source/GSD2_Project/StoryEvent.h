@@ -7,6 +7,7 @@
 class ADoorBase;
 class UStoryWidget;
 class UPhoneWidget;
+class UUserWidget;
 
 // 대사 한 줄 (말하는 사람 + 내용)
 USTRUCT(BlueprintType)
@@ -107,6 +108,12 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Result")
 	TObjectPtr<AStoryEvent> NextEvent;
 
+	// ---- 대사창 ----
+	// 대사 한 줄을 보여줄 위젯 (기본값: 준하 님이 만든 WBP_Dialogue)
+	// 위젯 안의 SpeakerText / LineText 글자칸에 이름과 대사를 넣는다
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|UI")
+	TSubclassOf<UUserWidget> DialogueWidgetClass;
+
 	// ---- 휴대폰 화면 ----
 	// true 면 대사가 끝난 뒤 휴대폰 화면을 띄우고, 112 로 전화하면 PhoneCallEvent 재생
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Phone")
@@ -175,6 +182,13 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UPhoneWidget> PhoneWidget;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UUserWidget> DialogueWidget;
+
+	// 대사 한 줄 표시 / 대사창 닫기
+	void ShowDialogueLine(const FText& Speaker, const FText& Text);
+	void CloseDialogue();
 
 	int32 LineIndex = 0;
 	FTimerHandle LineTimer;

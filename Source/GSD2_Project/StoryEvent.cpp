@@ -11,12 +11,22 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "TimerManager.h"
 #include "Components/InputComponent.h"
+#include "Components/TextBlock.h"
+#include "Blueprint/UserWidget.h"
+#include "UObject/ConstructorHelpers.h"
 
 AStoryEvent::AStoryEvent()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+
+	// 대사창은 준하 님 위젯 블루프린트(WBP_Dialogue)를 그대로 사용
+	static ConstructorHelpers::FClassFinder<UUserWidget> DialogueClass(TEXT("/Game/UI/WBP_Dialogue"));
+	if (DialogueClass.Succeeded())
+	{
+		DialogueWidgetClass = DialogueClass.Class;
+	}
 }
 
 void AStoryEvent::BeginPlay()
@@ -68,7 +78,7 @@ void AStoryEvent::ShowNextLine()
 	}
 
 	const FStoryLine& Line = Lines[LineIndex];
-	GetWidget()->ShowLine(Line.Speaker, Line.Text);
+	ShowDialogueLine(Line.Speaker, Line.Text);
 	++LineIndex;
 
 	if (Line.Duration > 0.f)
@@ -175,6 +185,7 @@ void AStoryEvent::Finish()
 			FirstLabel = FText::FromString(RetryEvent ? TEXT("선택지로 돌아가기") : TEXT("처음부터 다시하기"));
 		}
 
+		CloseDialogue();
 		SetPlayerLocked(true, true);
 		GetWidget()->ShowEnding(EndingTitle, FirstLabel);
 		return;
@@ -337,8 +348,50 @@ UStoryWidget* AStoryEvent::GetWidget()
 	return StoryWidget;
 }
 
+void AStoryEvent::ShowDialogueLine(const FText& Speaker, const FText& Text)
+{
+	// 위젯 블루프린트가 없으면 StoryWidget 의 기본 대사창 사용
+	if (!DialogueWidgetClass)
+	{
+		GetWidget()->ShowLine(Speaker, Text);
+		return;
+	}
+
+	GetWidget(); // 검은 화면 / 선택지 화면은 StoryWidget 이 담당
+
+	if (!DialogueWidget)
+	{
+		DialogueWidget = CreateWidget<UUserWidget>(UGameplayStatics::GetPlayerController(this, 0), DialogueWidgetClass);
+		DialogueWidget->AddToViewport(11); // 검은 화면(StoryWidget) 위에 표시
+		// 대사 넘기기는 마우스 왼쪽 클릭(OnClickNext)으로 하므로, 대사창은 클릭을 받지 않게 한다
+		DialogueWidget->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+
+	// 08강 BindWidget 과 같은 방식: 위젯 블루프린트 안의 글자칸을 이름으로 찾는다
+	if (UTextBlock* SpeakerText = Cast<UTextBlock>(DialogueWidget->GetWidgetFromName(TEXT("SpeakerText"))))
+	{
+		SpeakerText->SetText(Speaker);
+		SpeakerText->SetVisibility(Speaker.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
+	if (UTextBlock* LineText = Cast<UTextBlock>(DialogueWidget->GetWidgetFromName(TEXT("LineText"))))
+	{
+		LineText->SetText(Text);
+	}
+}
+
+void AStoryEvent::CloseDialogue()
+{
+	if (DialogueWidget)
+	{
+		DialogueWidget->RemoveFromParent();
+		DialogueWidget = nullptr;
+	}
+}
+
 void AStoryEvent::CloseWidget()
 {
+	CloseDialogue();
+
 	if (StoryWidget)
 	{
 		StoryWidget->RemoveFromParent();

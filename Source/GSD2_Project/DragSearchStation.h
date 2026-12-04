@@ -51,6 +51,19 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "DragSearch")
 	TMap<FName, FVector> StartMoves;
 
+	// 한 덩어리로 같이 움직일 물건: 앞 이름(자식)을 뒤 이름(부모)에 붙인다
+	// (예: 지퍼백 안의 휴대폰·이름표 → 지퍼백)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "DragSearch")
+	TMap<FName, FName> AttachToActorNames;
+
+	// 물건을 끌 때 나는 소리 (/Game/Yonggyu/Sound 의 이름)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "DragSearch")
+	FName DragSoundName = TEXT("S_Rummage");
+
+	// 0 보다 크면: 잡을 때 이만큼 들어 올리고, 놓으면 아래 물건 위에 내려놓는다 (지퍼백 쌓기)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "DragSearch")
+	float LiftHeight = 0.f;
+
 	// 목표 물건을 클릭했을 때 재생할 이벤트 (아이템 지급, 독백)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "DragSearch")
 	TObjectPtr<AStoryEvent> FoundEvent;
@@ -73,6 +86,12 @@ private:
 
 	// 마우스 커서 아래 물건 (05강 라인 트레이스)
 	bool TraceUnderCursor(FHitResult& OutHit) const;
+
+	// 놓은 물건을 바로 아래 물건(또는 바닥) 위에 내려놓기
+	void DropGrabbed();
+
+	// 맞은 물건이 덩어리의 일부(휴대폰, 이름표)면 끌 수 있는 부모(지퍼백)를 찾는다
+	AActor* FindListedActor(AActor* HitActor) const;
 
 	// 마우스 커서가 가리키는 곳이 높이 PlaneZ 인 평면과 만나는 점
 	bool GetCursorPointOnPlane(float PlaneZ, FVector& OutPoint) const;

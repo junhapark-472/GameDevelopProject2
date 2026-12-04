@@ -4,6 +4,7 @@
 #include "GSD2FunctionLibrary.h"
 #include "GSD2_ProjectPlayerController.h"
 #include "Components/BoxComponent.h"
+#include "Components/ShapeComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
@@ -40,6 +41,8 @@ void ADragSearchStation::FindActors()
 		AttachToComponent(FollowDoor->DoorMesh, FAttachmentTransformRules::KeepWorldTransform);
 	}
 
+	// 1) 이름이 적힌 맵 액터 모으기
+	TMap<FName, AActor*> ByName;
 	TArray<AActor*> FoundActors;
 	UGameplayStatics::GetAllActorsOfClass(this, AActor::StaticClass(), FoundActors);
 	for (AActor* Actor : FoundActors)
@@ -47,21 +50,59 @@ void ADragSearchStation::FindActors()
 		if (!Actor || !Actor->GetRootComponent()) continue;
 
 		const FName ActorName = Actor->GetFName();
-		const bool bDraggable = DraggableActorNames.Contains(ActorName);
-		const bool bTarget = TargetActorNames.Contains(ActorName);
-		if (!bDraggable && !bTarget) continue;
+		const bool bListed = DraggableActorNames.Contains(ActorName) || TargetActorNames.Contains(ActorName)
+			|| StartMoves.Contains(ActorName) || AttachToActorNames.Contains(ActorName);
+		if (!bListed) continue;
 
 		// 맵에 고정(Static)으로 놓인 액터는 움직일 수 있게 바꾼다
 		Actor->GetRootComponent()->SetMobility(EComponentMobility::Movable);
-
-		// 시작 위치 옮기기
-		if (const FVector* Move = StartMoves.Find(ActorName))
+		ByName.Add(ActorName, Actor);
+	}
+	// 부모 쪽 이름도 움직일 수 있게
+	for (const TPair<FName, FName>& Pair : AttachToActorNames)
+	{
+		if (!ByName.Contains(Pair.Value))
 		{
-			Actor->AddActorWorldOffset(*Move);
+			for (AActor* Actor : FoundActors)
+			{
+				if (Actor && Actor->GetFName() == Pair.Value && Actor->GetRootComponent())
+				{
+					Actor->GetRootComponent()->SetMobility(EComponentMobility::Movable);
+					ByName.Add(Pair.Value, Actor);
+					break;
+				}
+			}
 		}
+	}
 
-		if (bDraggable) Draggables.Add(Actor);
-		if (bTarget) Targets.Add(Actor);
+	// 2) 한 덩어리로 묶기 (휴대폰·이름표를 지퍼백에 붙임)
+	for (const TPair<FName, FName>& Pair : AttachToActorNames)
+	{
+		AActor* Child = ByName.FindRef(Pair.Key);
+		AActor* Parent = ByName.FindRef(Pair.Value);
+		if (Child && Parent)
+		{
+			Child->AttachToActor(Parent, FAttachmentTransformRules::KeepWorldTransform);
+		}
+	}
+
+	// 3) 시작 위치 옮기기 (부모를 옮기면 붙은 물건도 같이 움직인다)
+	for (const TPair<FName, FVector>& Pair : StartMoves)
+	{
+		if (AActor* Actor = ByName.FindRef(Pair.Key))
+		{
+			Actor->AddActorWorldOffset(Pair.Value);
+		}
+	}
+
+	// 4) 끌 수 있는 물건 / 목표 물건 목록
+	for (const FName& Name : DraggableActorNames)
+	{
+		if (AActor* Actor = ByName.FindRef(Name)) Draggables.Add(Actor);
+	}
+	for (const FName& Name : TargetActorNames)
+	{
+		if (AActor* Actor = ByName.FindRef(Name)) Targets.Add(Actor);
 	}
 }
 
@@ -92,6 +133,7 @@ void ADragSearchStation::OnInspectStart()
 void ADragSearchStation::OnInspectEnd()
 {
 	Super::OnInspectEnd();
+	DropGrabbed();
 	Grabbed = nullptr;
 	if (DragAudio)
 	{
@@ -113,8 +155,29 @@ bool ADragSearchStation::TraceUnderCursor(FHitResult& OutHit) const
 	Params.AddIgnoredActor(this);
 	Params.AddIgnoredActor(PC->GetPawn());
 
+	// 맞은 것들을 모두 받아서, 눈에 보이지 않는 상자(조사 범위, 이야기 트리거)는 건너뛰고
+	// 처음 맞은 "모델"을 고른다
 	const FVector End = Start + Direction * 500.f;
-	return GetWorld()->LineTraceSingleByObjectType(OutHit, Start, End, FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects), Params);
+	TArray<FHitResult> Hits;
+	GetWorld()->LineTraceMultiByObjectType(Hits, Start, End, FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects), Params);
+	Hits.Sort([](const FHitResult& A, const FHitResult& B) { return A.Distance < B.Distance; });
+	for (const FHitResult& Hit : Hits)
+	{
+		if (Hit.GetComponent() && Hit.GetComponent()->IsA<UShapeComponent>()) continue;
+		OutHit = Hit;
+		return true;
+	}
+	return false;
+}
+
+AActor* ADragSearchStation::FindListedActor(AActor* HitActor) const
+{
+	// 맞은 액터부터 붙어 있는 부모 쪽으로 올라가며 목록에 있는 물건을 찾는다
+	for (AActor* Actor = HitActor; Actor; Actor = Actor->GetAttachParentActor())
+	{
+		if (Targets.Contains(Actor) || Draggables.Contains(Actor)) return Actor;
+	}
+	return nullptr;
 }
 
 bool ADragSearchStation::GetCursorPointOnPlane(float PlaneZ, FVector& OutPoint) const
@@ -136,7 +199,7 @@ void ADragSearchStation::HandleInspectPress()
 {
 	FHitResult Hit;
 	if (!TraceUnderCursor(Hit)) return;
-	AActor* HitActor = Hit.GetActor();
+	AActor* HitActor = FindListedActor(Hit.GetActor());
 	if (!HitActor) return;
 
 	// 목표 물건을 클릭하면 획득
@@ -168,7 +231,7 @@ void ADragSearchStation::HandleInspectPress()
 		// 잡동사니 뒤적이는 소리 (끄는 동안만)
 		if (!DragAudio)
 		{
-			DragAudio = UGameplayStatics::SpawnSound2D(this, UGSD2FunctionLibrary::LoadSound(TEXT("S_Rummage")), 0.8f, 1.f, 0.f, nullptr, false, false);
+			DragAudio = UGameplayStatics::SpawnSound2D(this, UGSD2FunctionLibrary::LoadSound(DragSoundName), 0.8f, 1.f, 0.f, nullptr, false, false);
 		}
 		else
 		{
@@ -176,11 +239,48 @@ void ADragSearchStation::HandleInspectPress()
 		}
 		GrabOffset = Center - Hit.ImpactPoint;
 		PivotToCenter = Center - HitActor->GetActorLocation();
+
+		// 다른 물건 위로 지나갈 수 있게 살짝 들어 올린다
+		if (LiftHeight > 0.f)
+		{
+			HitActor->AddActorWorldOffset(FVector(0.f, 0.f, LiftHeight));
+		}
+	}
+}
+
+void ADragSearchStation::DropGrabbed()
+{
+	if (!Grabbed || LiftHeight <= 0.f) return;
+
+	FVector Center, Extent;
+	Grabbed->GetActorBounds(false, Center, Extent);
+
+	// 물건 중심에서 아래로 레이를 쏴서 처음 닿는 모델 찾기 (자기 자신과 붙은 휴대폰·이름표는 제외)
+	FCollisionQueryParams Params;
+	Params.bTraceComplex = true;
+	Params.AddIgnoredActor(this);
+	Params.AddIgnoredActor(Grabbed);
+	TArray<AActor*> AttachedChildren;
+	Grabbed->GetAttachedActors(AttachedChildren, true, true);
+	Params.AddIgnoredActors(AttachedChildren);
+
+	TArray<FHitResult> Hits;
+	GetWorld()->LineTraceMultiByObjectType(Hits, Center, Center - FVector(0.f, 0.f, 50.f), FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects), Params);
+	Hits.Sort([](const FHitResult& A, const FHitResult& B) { return A.Distance < B.Distance; });
+	for (const FHitResult& Hit : Hits)
+	{
+		if (Hit.GetComponent() && Hit.GetComponent()->IsA<UShapeComponent>()) continue;
+
+		// 물건의 밑면이 닿은 곳에 오도록 높이만 바꾼다
+		const float Bottom = Center.Z - Extent.Z;
+		Grabbed->AddActorWorldOffset(FVector(0.f, 0.f, Hit.ImpactPoint.Z - Bottom));
+		return;
 	}
 }
 
 void ADragSearchStation::HandleInspectRelease()
 {
+	DropGrabbed();
 	Grabbed = nullptr;
 	if (DragAudio)
 	{

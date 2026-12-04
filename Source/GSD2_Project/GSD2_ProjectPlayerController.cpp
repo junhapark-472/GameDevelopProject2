@@ -26,6 +26,13 @@
 #include "GameFramework/PawnMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
+#include "PauseWidget.h"
+#include "Blueprint/WidgetBlueprintLibrary.h"
+#include "AudioDevice.h"
+
+// 설정 값 (일시정지 화면에서 바꾼다)
+float AGSD2_ProjectPlayerController::MasterVolume = 1.f;
+float AGSD2_ProjectPlayerController::MouseSensitivity = 1.f;
 
 AGSD2_ProjectPlayerController::AGSD2_ProjectPlayerController()
 {
@@ -195,6 +202,9 @@ void AGSD2_ProjectPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
 
+	// 저장해 둔 볼륨 다시 적용 (레벨이 바뀌어도 유지)
+	SetMasterVolume(MasterVolume);
+
 	// 게임 화면 HUD (조준점, 상호작용 안내) 생성
 	if (IsLocalPlayerController() && BP_HUDWidget)
 	{
@@ -238,8 +248,7 @@ void AGSD2_ProjectPlayerController::PlayerTick(float DeltaTime)
 
 	if (!HUDWidget) return;
 
-	// 조사 화면 중에는 조준점/안내 문구를 숨긴다
-	HUDWidget->SetVisibility(IsInspecting() ? ESlateVisibility::Hidden : ESlateVisibility::HitTestInvisible);
+	UpdateHUDVisibility(DeltaTime);
 	if (IsInspecting()) return;
 
 	// 캐릭터의 InteractionComponent 로 지금 바라보는 대상을 찾아 HUD 에 전달
@@ -400,7 +409,13 @@ void AGSD2_ProjectPlayerController::SetupInputComponent()
 	{
 		InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &AGSD2_ProjectPlayerController::OnInspectClick).bConsumeInput = false;
 		InputComponent->BindKey(EKeys::LeftMouseButton, IE_Released, this, &AGSD2_ProjectPlayerController::OnInspectRelease).bConsumeInput = false;
-		InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &AGSD2_ProjectPlayerController::OnInspectExit).bConsumeInput = false;
+		// ESC: 조사 화면/인벤토리 닫기 또는 일시정지 (에디터에서는 ESC 가 플레이 종료라서 P 도 같이)
+		FInputKeyBinding& EscBinding = InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &AGSD2_ProjectPlayerController::OnEscapePressed);
+		EscBinding.bConsumeInput = false;
+		EscBinding.bExecuteWhenPaused = true;
+		FInputKeyBinding& PauseBinding = InputComponent->BindKey(EKeys::P, IE_Pressed, this, &AGSD2_ProjectPlayerController::TogglePause);
+		PauseBinding.bConsumeInput = false;
+		PauseBinding.bExecuteWhenPaused = true;
 		InputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &AGSD2_ProjectPlayerController::OnInspectExit).bConsumeInput = false;
 
 		// 인벤토리 (기획서 조작법: E)
@@ -498,6 +513,90 @@ void AGSD2_ProjectPlayerController::OnInspectClick()
 	if (GetHitResultUnderCursor(ECC_Visibility, false, Hit))
 	{
 		CurrentStation->HandleInspectClick(Hit);
+	}
+}
+
+void AGSD2_ProjectPlayerController::UpdateHUDVisibility(float DeltaTime)
+{
+	// 조사 화면, 대사·연출 중(이동이 막혀 있을 때), 다른 화면(커서가 보일 때)에는 조준점/안내 문구/목표를 숨긴다
+	const bool bHideHUD = IsInspecting() || IsMoveInputIgnored() || bShowMouseCursor;
+	HUDWidget->SetVisibility(bHideHUD ? ESlateVisibility::Hidden : ESlateVisibility::HitTestInvisible);
+
+	// 현재 목표 위젯은 캐릭터 블루프린트(준하 님)가 만들기 때문에, 1초마다 화면에서 찾아 둔다
+	if (!ObjectiveWidget.IsValid())
+	{
+		ObjectiveSearchTime -= DeltaTime;
+		if (ObjectiveSearchTime > 0.f) return;
+		ObjectiveSearchTime = 1.f;
+
+		TArray<UUserWidget*> Found;
+		UWidgetBlueprintLibrary::GetAllWidgetsOfClass(this, Found, UUserWidget::StaticClass(), true);
+		for (UUserWidget* Widget : Found)
+		{
+			if (Widget && Widget->GetClass()->GetName().StartsWith(TEXT("WBP_Objective")))
+			{
+				ObjectiveWidget = Widget;
+				break;
+			}
+		}
+		if (!ObjectiveWidget.IsValid()) return;
+	}
+
+	// 블루프린트가 정하는 Visibility 는 건드리지 않고 투명도만 바꾼다
+	ObjectiveWidget->SetRenderOpacity(bHideHUD ? 0.f : 1.f);
+}
+
+void AGSD2_ProjectPlayerController::OnEscapePressed()
+{
+	if (!PauseWidget && (InventoryWidget || CurrentStation))
+	{
+		OnInspectExit();
+		return;
+	}
+	TogglePause();
+}
+
+void AGSD2_ProjectPlayerController::TogglePause()
+{
+	// 닫기
+	if (PauseWidget)
+	{
+		PauseWidget->RemoveFromParent();
+		PauseWidget = nullptr;
+		SetPause(false);
+		bShowMouseCursor = false;
+		SetInputMode(FInputModeGameOnly());
+		return;
+	}
+
+	// 다른 화면(메뉴, 선택지, 조사 화면, 인벤토리 등)이 떠 있을 때는 열지 않는다
+	if (bShowMouseCursor || IsInspecting() || InventoryWidget) return;
+
+	// 열기 (08강: 위젯 만들기 → 화면에 추가 → 마우스 커서 표시 + 게임 멈춤)
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_UI_Click"));
+	PauseWidget = CreateWidget<UPauseWidget>(this, UPauseWidget::StaticClass());
+	PauseWidget->Setup(this);
+	PauseWidget->AddToViewport(20);
+
+	SetPause(true);
+	bShowMouseCursor = true;
+	FInputModeGameAndUI InputMode;
+	InputMode.SetHideCursorDuringCapture(false);
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	SetInputMode(InputMode);
+}
+
+void AGSD2_ProjectPlayerController::SetMasterVolume(float Volume)
+{
+	MasterVolume = FMath::Clamp(Volume, 0.f, 1.f);
+
+	// 게임 전체 소리 크기 (오디오 장치의 전체 볼륨)
+	if (UWorld* World = GetWorld())
+	{
+		if (FAudioDeviceHandle AudioDevice = World->GetAudioDevice())
+		{
+			AudioDevice->SetTransientPrimaryVolume(MasterVolume);
+		}
 	}
 }
 

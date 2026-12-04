@@ -61,6 +61,16 @@ public:
 	/** 걸을 때 나는 발소리 바꾸기 */
 	void SetFootstepSound(class USoundBase* Sound);
 
+	/** ESC(에디터에서는 P): 일시정지 화면 열기 / 닫기 */
+	void TogglePause();
+
+	/** 전체 볼륨 바꾸기 (0~1) */
+	void SetMasterVolume(float Volume);
+
+	/** 설정 값: 레벨이 바뀌어도 유지되도록 static (게임을 껐다 켜면 기본값) */
+	static float MasterVolume;
+	static float MouseSensitivity;
+
 protected:
 
 	/** Input Mapping Contexts */
@@ -105,6 +115,20 @@ protected:
 
 	/** 조사 화면에서 ESC / 마우스 오른쪽 */
 	void OnInspectExit();
+
+	/** ESC: 조사 화면/인벤토리가 열려 있으면 닫고, 아니면 일시정지 */
+	void OnEscapePressed();
+
+	/** 일시정지 화면 */
+	UPROPERTY()
+	TObjectPtr<class UPauseWidget> PauseWidget;
+
+	/** 캐릭터 블루프린트가 만든 현재 목표 위젯 (WBP_Objective). 대사·연출 중에는 투명하게 */
+	TWeakObjectPtr<UUserWidget> ObjectiveWidget;
+	float ObjectiveSearchTime = 0.f;
+
+	/** HUD 와 목표 위젯 보이기 / 숨기기 */
+	void UpdateHUDVisibility(float DeltaTime);
 
 	/** 조작 안내 / 획득 알림 화면 */
 	UPROPERTY()

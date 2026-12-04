@@ -77,6 +77,7 @@ void ACodeLock::ChangeDigit(int32 Index, int32 Amount)
 	if (bSolved || !Digits.IsValidIndex(Index)) return;
 
 	Digits[Index] = ((Digits[Index] + Amount) % 10 + 10) % 10;
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_LockClick"));
 }
 
 void ACodeLock::TryOpen()
@@ -91,11 +92,13 @@ void ACodeLock::TryOpen()
 
 	if (Current != Code)
 	{
+		UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_LockFail"));
 		UGSD2FunctionLibrary::ShowMonologue(this, WrongMessage);
 		return;
 	}
 
 	bSolved = true;
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_LockOpen"));
 	UGSD2FunctionLibrary::ShowMonologue(this, SolvedMessage);
 
 	if (DoorToUnlock)

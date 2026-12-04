@@ -33,6 +33,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "GSD2", meta = (WorldContext = "WorldContextObject"))
 	static void UpdateObjectiveAndHint(const UObject* WorldContextObject, const FText& Objective, const FText& Hint);
 
+	// 효과음 재생 (14강 사운드): /Game/Yonggyu/Sound 폴더의 사운드를 이름으로 불러와서
+	// AtActor 가 있으면 그 위치에서(3D), 없으면 화면 전체로(2D) 한 번 재생한다
+	UFUNCTION(BlueprintCallable, Category = "GSD2", meta = (WorldContext = "WorldContextObject"))
+	static void PlaySFX(const UObject* WorldContextObject, FName SoundName, const AActor* AtActor = nullptr, float Volume = 1.f);
+
+	// 이름으로 사운드 불러오기 (없으면 nullptr)
+	static class USoundBase* LoadSound(FName SoundName);
+
 	// 컴포넌트(글씨 등)가 플레이어 카메라 쪽을 바라보도록 좌우 회전
 	UFUNCTION(BlueprintCallable, Category = "GSD2", meta = (WorldContext = "WorldContextObject"))
 	static void FaceCamera(const UObject* WorldContextObject, USceneComponent* Component);

@@ -113,6 +113,8 @@ void UInventoryWidget::OnItemClicked()
 	{
 		if (!ItemButtons[Index] || !ItemButtons[Index]->IsHovered()) continue;
 
+		UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_UI_Click"));
+
 		const FName ItemID = ItemIDs[Index];
 		if (Selected.Contains(ItemID))
 		{
@@ -154,6 +156,7 @@ void UInventoryWidget::OnCombineClicked()
 				UGSD2FunctionLibrary::SetProgressFlag(this, FName(*(TEXT("Combined_") + ItemID.ToString())));
 			}
 		}
+		UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_Combine"));
 		InfoText->SetText(FText::FromString(TEXT("아이템을 결합했다.")));
 	}
 	else
@@ -176,6 +179,7 @@ void UInventoryWidget::OnSplitClicked()
 	if (Inventory->SplitItem(Selected[0]))
 	{
 		UGSD2FunctionLibrary::SetProgressFlag(this, FName(*(TEXT("Split_") + Selected[0].ToString())));
+		UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_Combine"));
 		InfoText->SetText(FText::FromString(TEXT("아이템을 분리했다.")));
 	}
 	else

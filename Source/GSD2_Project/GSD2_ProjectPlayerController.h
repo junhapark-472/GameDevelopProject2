@@ -52,6 +52,15 @@ public:
 	/** 화면을 Time 초 동안 From → To 진하기로 검게 바꾼다 (1 = 완전히 검음, Time 0 = 바로) */
 	void FadeScreen(float FromAlpha, float ToAlpha, float Time);
 
+	/** 배경음악 / 환경음 (반복 재생, 서서히 커지고 작아짐) */
+	void PlayBGM(class USoundBase* Sound, float Volume);
+	void StopBGM();
+	void PlayAmbient(class USoundBase* Sound, float Volume);
+	void StopAmbient();
+
+	/** 걸을 때 나는 발소리 바꾸기 */
+	void SetFootstepSound(class USoundBase* Sound);
+
 protected:
 
 	/** Input Mapping Contexts */
@@ -118,6 +127,32 @@ protected:
 	float FadeStartTime = 0.f;
 	FTimerHandle FadeTimer;
 	void UpdateFade();
+
+	/** 반복 재생 중인 소리 */
+	UPROPERTY()
+	TObjectPtr<class UAudioComponent> BGMAudio;
+
+	UPROPERTY()
+	TObjectPtr<class UAudioComponent> AmbientAudio;
+
+	UPROPERTY()
+	TObjectPtr<class UAudioComponent> FootstepAudio;
+
+	/** 움직이고 있으면 발소리 재생, 멈추면 끔 */
+	void UpdateFootsteps();
+
+	/** 준하님 조사 화면(BP_InspectItem) 열림/닫힘 감지
+	 *  - 열 때: 그 물건의 태그 "SFX_사운드이름" 효과음 재생 (종이 바스락, 책장 넘기기)
+	 *  - 닫을 때: 태그 "After_이벤트이름" 이벤트 재생 (조사 후 공포 연출) */
+	UPROPERTY()
+	TObjectPtr<AActor> LastFocusActor;
+
+	UPROPERTY()
+	TObjectPtr<AActor> OpenedScreenActor;
+
+	bool bOtherScreenOpen = false;
+	TSet<FName> PlayedAfterEvents;
+	void UpdateOtherScreen(AActor* FocusActor);
 
 	/** 매 프레임 안내에 해당하는 키를 눌렀는지 검사 */
 	void CheckTutorial(float DeltaTime);

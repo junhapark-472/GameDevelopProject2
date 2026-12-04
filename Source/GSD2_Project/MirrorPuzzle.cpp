@@ -7,6 +7,9 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "TimerManager.h"
+#include "Components/AudioComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 #include "UObject/ConstructorHelpers.h"
 
 // ---------------- AFoggedMirror ----------------
@@ -104,6 +107,14 @@ void AFaucet::Interact_Implementation(AActor* Interactor)
 	}
 
 	bTurnedOn = true;
+
+	// 손잡이 돌리는 소리 + 물 흐르는 소리(수도꼭지 위치에서 3D, 반복)
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_Faucet"), this);
+	if (USoundBase* Water = UGSD2FunctionLibrary::LoadSound(TEXT("S_TapWater")))
+	{
+		WaterAudio = UGameplayStatics::SpawnSoundAttached(Water, Mesh);
+	}
+
 	UGSD2FunctionLibrary::SetProgressFlag(this, TurnOnFlag);
 	UGSD2FunctionLibrary::ShowMonologue(this, TurnOnMessage);
 

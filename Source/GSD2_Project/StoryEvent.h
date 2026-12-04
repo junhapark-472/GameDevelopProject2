@@ -11,6 +11,8 @@ class UReservationWidget;
 class UStoryWidget;
 class UPhoneWidget;
 class UUserWidget;
+class USoundBase;
+class ULightComponent;
 
 // 대사 한 줄 (말하는 사람 + 내용)
 USTRUCT(BlueprintType)
@@ -28,6 +30,11 @@ struct FStoryLine
 	// 0 이면 마우스 왼쪽 클릭으로 다음 대사 (기획서 방식), 0 보다 크면 그 시간 뒤 자동으로 넘어감
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
 	float Duration = 0.f;
+
+	// 이 줄이 나올 때 재생할 효과음 (예: 무전기 잡음, 문 두드리는 소리)
+	// 글씨(Text)를 비우면 대사창 없이 소리만 나오고 Duration 뒤에 다음 줄로 넘어간다
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
+	TObjectPtr<USoundBase> Sound;
 };
 
 // 이야기 이벤트 (메인 메뉴, 독백, 직원 대화, 범인 공개, 경찰 신고, 엔딩 등)
@@ -186,6 +193,53 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Phone")
 	TObjectPtr<AStoryEvent> PhoneCallEvent;
 
+	// ---- 사운드 (14강) ----
+	// 시작할 때 재생할 효과음 (SoundSource 가 있으면 그 위치에서 3D 로)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Sound")
+	TObjectPtr<USoundBase> EventSound;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Sound")
+	TObjectPtr<AActor> SoundSource;
+
+	// true 면 플레이어 등 뒤쪽에서 들리게 (거실 탐색 중 뒤에서 들리는 발소리)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Sound")
+	bool bSoundBehindPlayer = false;
+
+	// 효과음을 몇 초 뒤에 재생할지 (예: 조사 화면을 닫고 잠시 정적 뒤 접시 깨지는 소리)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Sound")
+	float SoundDelay = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Sound")
+	float SoundVolume = 1.f;
+
+	// 배경음악 바꾸기 / 끄기 (반복 재생 사운드)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Sound")
+	TObjectPtr<USoundBase> BGM;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Sound")
+	float BGMVolume = 0.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Sound")
+	bool bStopBGM = false;
+
+	// 환경음 바꾸기 / 끄기 (골목길 소리, 조용한 실내 소리)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Sound")
+	TObjectPtr<USoundBase> Ambient;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Sound")
+	float AmbientVolume = 0.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Sound")
+	bool bStopAmbient = false;
+
+	// 이 맵에서 걸을 때 나는 발소리 (실내 나무 바닥 / 실외 콘크리트)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Sound")
+	TObjectPtr<USoundBase> FootstepSound;
+
+	// 잠깐 깜빡일 조명 액터 이름 (거실 천장 조명 등)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Sound")
+	TArray<FName> FlickerLightNames;
+
 	// ---- 예약 화면 ----
 	// true 면 대사가 끝난 뒤 예약 화면을 띄우고, [예약하기] 를 누르면 ReservedEvent 재생
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story|Reservation")
@@ -270,6 +324,16 @@ private:
 	bool bFadeOutDone = false;
 
 	void PlayNextEvent();
+
+	// 효과음 / 조명 깜빡임
+	FTimerHandle SoundTimer;
+	FTimerHandle FlickerTimer;
+	int32 FlickerStep = 0;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<ULightComponent>> FlickerLights;
+	void PlayEventSound();
+	void StartFlicker();
+	void UpdateFlicker();
 
 	// 대사 한 줄 표시 / 대사창 닫기
 	void ShowDialogueLine(const FText& Speaker, const FText& Text);

@@ -1,4 +1,5 @@
 ﻿#include "StoryWidget.h"
+#include "GSD2FunctionLibrary.h"
 #include "StoryEvent.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
@@ -181,21 +182,25 @@ void UStoryWidget::ShowEnding(const FText& Title, const FText& FirstButtonLabel)
 
 void UStoryWidget::OnChoiceAClicked()
 {
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_UI_Click"));
 	if (OwnerEvent) OwnerEvent->OnChoice(0);
 }
 
 void UStoryWidget::OnChoiceBClicked()
 {
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_UI_Click"));
 	if (OwnerEvent) OwnerEvent->OnChoice(1);
 }
 
 void UStoryWidget::OnEndingFirstClicked()
 {
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_UI_Click"));
 	if (OwnerEvent) OwnerEvent->OnEndingButton(0);
 }
 
 void UStoryWidget::OnEndingQuitClicked()
 {
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_UI_Click"));
 	if (OwnerEvent) OwnerEvent->OnEndingButton(1);
 }
 

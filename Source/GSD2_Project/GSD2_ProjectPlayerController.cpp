@@ -20,6 +20,12 @@
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 #include "StoryTrigger.h"
+#include "StoryEvent.h"
+#include "GSD2FunctionLibrary.h"
+#include "Components/AudioComponent.h"
+#include "GameFramework/PawnMovementComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 
 AGSD2_ProjectPlayerController::AGSD2_ProjectPlayerController()
 {
@@ -227,6 +233,9 @@ void AGSD2_ProjectPlayerController::PlayerTick(float DeltaTime)
 	// 조작 안내: 해당 키를 눌렀는지 매 프레임 검사
 	CheckTutorial(DeltaTime);
 
+	// 발소리
+	UpdateFootsteps();
+
 	if (!HUDWidget) return;
 
 	// 조사 화면 중에는 조준점/안내 문구를 숨긴다
@@ -239,12 +248,146 @@ void AGSD2_ProjectPlayerController::PlayerTick(float DeltaTime)
 	AInteractableBase* Target = Interaction ? Interaction->FindInteractable() : nullptr;
 	HUDWidget->UpdateInteractPrompt(Target);
 
+	// 다른 화면(조사 화면 등)이 열리고 닫히는지
+	UpdateOtherScreen(Target);
+
 	// 처음 시선을 맞췄을 때 조작 안내 (기획서: 휴대폰에 시선을 맞추면 "F키를 눌러 상호작용할 수 있다.")
 	AStoryTrigger* Trigger = Cast<AStoryTrigger>(Target);
 	if (Trigger && !Trigger->FocusTutorial.Text.IsEmpty() && !Trigger->bFocusTutorialShown && !Trigger->GetPromptText().IsEmpty())
 	{
 		Trigger->bFocusTutorialShown = true;
 		ShowTutorials({ Trigger->FocusTutorial });
+	}
+}
+
+void AGSD2_ProjectPlayerController::UpdateOtherScreen(AActor* FocusActor)
+{
+	// 마우스 커서가 보이는데 내 조사 화면/인벤토리가 아니면 "다른 화면이 열린 상태"로 본다
+	const bool bOpen = bShowMouseCursor && !IsInspecting() && !InventoryWidget;
+
+	if (!bOpen)
+	{
+		if (bOtherScreenOpen)
+		{
+			// 방금 닫힘 → "After_이벤트이름" 태그의 이벤트를 한 번만 재생
+			bOtherScreenOpen = false;
+			if (OpenedScreenActor)
+			{
+				for (const FName& Tag : OpenedScreenActor->Tags)
+				{
+					const FString TagText = Tag.ToString();
+					if (!TagText.StartsWith(TEXT("After_"))) continue;
+
+					const FName EventName(*TagText.RightChop(6));
+					if (PlayedAfterEvents.Contains(EventName)) continue;
+					PlayedAfterEvents.Add(EventName);
+
+					TArray<AActor*> Events;
+					UGameplayStatics::GetAllActorsOfClass(this, AStoryEvent::StaticClass(), Events);
+					for (AActor* Event : Events)
+					{
+						if (Event->GetFName() == EventName)
+						{
+							Cast<AStoryEvent>(Event)->Play();
+						}
+					}
+				}
+			}
+			OpenedScreenActor = nullptr;
+		}
+		LastFocusActor = FocusActor;
+		return;
+	}
+
+	if (!bOtherScreenOpen)
+	{
+		// 방금 열림 → 직전에 바라보던 물건의 "SFX_사운드이름" 태그 효과음
+		bOtherScreenOpen = true;
+		OpenedScreenActor = LastFocusActor;
+		if (OpenedScreenActor)
+		{
+			for (const FName& Tag : OpenedScreenActor->Tags)
+			{
+				const FString TagText = Tag.ToString();
+				if (TagText.StartsWith(TEXT("SFX_")))
+				{
+					UGSD2FunctionLibrary::PlaySFX(this, FName(*TagText.RightChop(4)));
+				}
+			}
+		}
+	}
+}
+
+void AGSD2_ProjectPlayerController::PlayBGM(USoundBase* Sound, float Volume)
+{
+	StopBGM();
+	// 14강: 2D 사운드를 만들어 재생하고 오디오 컴포넌트를 받아 둔다 (나중에 서서히 끄기 위해)
+	BGMAudio = UGameplayStatics::SpawnSound2D(this, Sound, Volume);
+	if (BGMAudio)
+	{
+		BGMAudio->FadeIn(2.f, Volume);
+	}
+}
+
+void AGSD2_ProjectPlayerController::StopBGM()
+{
+	if (BGMAudio)
+	{
+		BGMAudio->FadeOut(2.f, 0.f);
+		BGMAudio = nullptr;
+	}
+}
+
+void AGSD2_ProjectPlayerController::PlayAmbient(USoundBase* Sound, float Volume)
+{
+	StopAmbient();
+	AmbientAudio = UGameplayStatics::SpawnSound2D(this, Sound, Volume);
+	if (AmbientAudio)
+	{
+		AmbientAudio->FadeIn(2.f, Volume);
+	}
+}
+
+void AGSD2_ProjectPlayerController::StopAmbient()
+{
+	if (AmbientAudio)
+	{
+		AmbientAudio->FadeOut(2.f, 0.f);
+		AmbientAudio = nullptr;
+	}
+}
+
+void AGSD2_ProjectPlayerController::SetFootstepSound(USoundBase* Sound)
+{
+	if (FootstepAudio)
+	{
+		FootstepAudio->Stop();
+		FootstepAudio->DestroyComponent();
+	}
+	// 자동으로 지워지지 않게 만들어 두고, 걸을 때만 켠다
+	FootstepAudio = UGameplayStatics::SpawnSound2D(this, Sound, 0.5f, 1.f, 0.f, nullptr, false, false);
+	if (FootstepAudio)
+	{
+		FootstepAudio->Stop();
+	}
+}
+
+void AGSD2_ProjectPlayerController::UpdateFootsteps()
+{
+	if (!FootstepAudio) return;
+
+	// 땅 위에서 일정 속도 이상으로 움직이는 중인지
+	const APawn* MyPawn = GetPawn();
+	const UPawnMovementComponent* Movement = MyPawn ? MyPawn->GetMovementComponent() : nullptr;
+	const bool bWalking = Movement && Movement->IsMovingOnGround() && MyPawn->GetVelocity().Size2D() > 50.f && !IsMoveInputIgnored();
+
+	if (bWalking && !FootstepAudio->IsPlaying())
+	{
+		FootstepAudio->Play();
+	}
+	else if (!bWalking && FootstepAudio->IsPlaying())
+	{
+		FootstepAudio->Stop();
 	}
 }
 
@@ -383,6 +526,7 @@ void AGSD2_ProjectPlayerController::ToggleInventory()
 	// 닫기
 	if (InventoryWidget)
 	{
+		UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_UI_Click"));
 		InventoryWidget->RemoveFromParent();
 		InventoryWidget = nullptr;
 
@@ -400,6 +544,7 @@ void AGSD2_ProjectPlayerController::ToggleInventory()
 	if (!Inventory) return;
 
 	// 열기 (08강: 위젯 만들기 → 화면에 추가 → 마우스 커서 표시)
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_UI_Click"));
 	InventoryWidget = CreateWidget<UInventoryWidget>(this, UInventoryWidget::StaticClass());
 	InventoryWidget->Setup(Inventory);
 	InventoryWidget->AddToViewport(5);

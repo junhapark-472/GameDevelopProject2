@@ -104,6 +104,22 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door")
 	FString LockedMessage = TEXT("잠겨 있다.");
 
+	// ---- 효과음 (14강) ----
+	// 비워 두면 문은 S_DoorOpen / S_DoorClose, 서랍(bSlide)은 S_DrawerOpen / S_DrawerClose
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Sound")
+	FName OpenSoundName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Sound")
+	FName CloseSoundName;
+
+	// 잠긴 문/서랍을 열려고 할 때 (덜컹거림)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Sound")
+	FName LockedSoundName = TEXT("S_DoorRattle");
+
+	// 퍼즐 등으로 잠금이 풀릴 때 (딸깍)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Sound")
+	bool bPlayUnlockSound = true;
+
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Door")
 	bool bIsOpen = false;
 
@@ -118,4 +134,7 @@ private:
 	void AttachActors();
 
 	bool bOpenEventPlayed = false;
+
+	// 열쇠로 열 때는 열쇠 소리만 내고 자동 잠금 해제음은 생략
+	bool bSkipUnlockSound = false;
 };

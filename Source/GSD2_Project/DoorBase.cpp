@@ -103,6 +103,7 @@ void ADoorBase::Interact_Implementation(AActor* Interactor)
 
 		if (!bHasKey)
 		{
+			UGSD2FunctionLibrary::PlaySFX(this, LockedSoundName, this);
 			UGSD2FunctionLibrary::ShowMonologue(this, LockedMessage);
 			return;
 		}
@@ -111,7 +112,12 @@ void ADoorBase::Interact_Implementation(AActor* Interactor)
 		{
 			Inventory->RemoveItem(RequiredItemID);
 		}
+
+		// 열쇠로 잠금 해제하는 소리
+		UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_KeyUnlock"), this);
+		bSkipUnlockSound = true;
 		Unlock();
+		bSkipUnlockSound = false;
 	}
 
 	ToggleDoor();
@@ -135,6 +141,10 @@ void ADoorBase::Unlock(bool bAlsoOpen)
 	if (bLocked)
 	{
 		bLocked = false;
+		if (bPlayUnlockSound && !bSkipUnlockSound)
+		{
+			UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_LockRelease"), this);
+		}
 		UGSD2FunctionLibrary::UpdateObjectiveAndHint(this, UnlockObjective, UnlockHint);
 		OnUnlocked.Broadcast();
 	}
@@ -150,6 +160,16 @@ void ADoorBase::ToggleDoor()
 	if (bIsOpen && bStayOpen) return;
 
 	bIsOpen = !bIsOpen;
+
+	// 여닫는 소리 (문 위치에서 3D)
+	if (bIsOpen)
+	{
+		UGSD2FunctionLibrary::PlaySFX(this, !OpenSoundName.IsNone() ? OpenSoundName : FName(bSlide ? TEXT("S_DrawerOpen") : TEXT("S_DoorOpen")), this);
+	}
+	else
+	{
+		UGSD2FunctionLibrary::PlaySFX(this, !CloseSoundName.IsNone() ? CloseSoundName : FName(bSlide ? TEXT("S_DrawerClose") : TEXT("S_DoorClose")), this);
+	}
 
 	if (bIsOpen && OpenEvent && !bOpenEventPlayed)
 	{

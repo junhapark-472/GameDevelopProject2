@@ -90,6 +90,10 @@ private:
 	// 잡은 높이 / 커서와 물건 중심의 차이 / 물건 기준점과 중심의 차이
 	float GrabPlaneZ = 0.f;
 	FVector GrabOffset = FVector::ZeroVector;
+
+	// 물건을 끄는 동안 나는 소리 (반복)
+	UPROPERTY(Transient)
+	TObjectPtr<class UAudioComponent> DragAudio;
 	FVector PivotToCenter = FVector::ZeroVector;
 	bool bTutorialShown = false;
 	bool bFound = false;

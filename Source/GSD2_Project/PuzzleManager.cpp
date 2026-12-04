@@ -1,4 +1,5 @@
 ﻿#include "PuzzleManager.h"
+#include "StoryEvent.h"
 #include "PuzzlePiece.h"
 #include "PuzzleSlot.h"
 #include "DoorBase.h"
@@ -136,6 +137,7 @@ void APuzzleManager::PlaceSelectedOn(APuzzleSlot* Slot)
 	}
 
 	Piece->MoveToSlot(Slot);
+	UGSD2FunctionLibrary::PlaySFX(this, PlaceSoundName);
 	CheckSolved();
 }
 
@@ -152,6 +154,7 @@ void APuzzleManager::CheckSolved()
 	}
 
 	bSolved = true;
+	UGSD2FunctionLibrary::PlaySFX(this, SolvedSoundName);
 	UGSD2FunctionLibrary::ShowMonologue(this, SolvedMessage);
 
 	if (DoorToUnlock)
@@ -163,4 +166,9 @@ void APuzzleManager::CheckSolved()
 	UGSD2FunctionLibrary::UpdateObjectiveAndHint(this, NextObjective, NextHint);
 
 	OnSolved.Broadcast();
+
+	if (SolvedEvent)
+	{
+		SolvedEvent->Play();
+	}
 }

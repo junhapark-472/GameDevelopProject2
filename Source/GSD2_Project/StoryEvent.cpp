@@ -4,6 +4,8 @@
 #include "ReservationWidget.h"
 #include "InspectStation.h"
 #include "GSD2_ProjectPlayerController.h"
+#include "Components/LightComponent.h"
+#include "Sound/SoundBase.h"
 #include "DoorBase.h"
 #include "GSD2FunctionLibrary.h"
 #include "GSD2GameInstance.h"
@@ -71,6 +73,35 @@ void AStoryEvent::Play()
 
 	UGSD2FunctionLibrary::UpdateObjectiveAndHint(this, StartObjective, FText::GetEmpty());
 
+	// 배경음악 / 환경음 / 발소리 바꾸기 (PlayerController 가 반복 재생을 관리)
+	if (AGSD2_ProjectPlayerController* GamePC = Cast<AGSD2_ProjectPlayerController>(MyPC))
+	{
+		if (bStopBGM) GamePC->StopBGM();
+		if (BGM) GamePC->PlayBGM(BGM, BGMVolume);
+		if (bStopAmbient) GamePC->StopAmbient();
+		if (Ambient) GamePC->PlayAmbient(Ambient, AmbientVolume);
+		if (FootstepSound) GamePC->SetFootstepSound(FootstepSound);
+	}
+
+	// 효과음 (바로 또는 SoundDelay 초 뒤)
+	if (EventSound)
+	{
+		if (SoundDelay > 0.f)
+		{
+			GetWorldTimerManager().SetTimer(SoundTimer, this, &AStoryEvent::PlayEventSound, SoundDelay, false);
+		}
+		else
+		{
+			PlayEventSound();
+		}
+	}
+
+	// 조명 깜빡임
+	if (FlickerLightNames.Num() > 0)
+	{
+		StartFlicker();
+	}
+
 	// 플레이어 위치 옮기기
 	if (PlayerMoveTarget && MyPC && MyPawn)
 	{
@@ -135,6 +166,26 @@ void AStoryEvent::ShowNextLine()
 	}
 
 	const FStoryLine& Line = Lines[LineIndex];
+
+	// 이 줄의 효과음
+	if (Line.Sound)
+	{
+		UGameplayStatics::PlaySound2D(this, Line.Sound);
+	}
+
+	// 글씨가 없는 줄 = 소리만 나오는 순간 (대사창을 숨기고 정해진 시간 뒤 다음 줄로)
+	if (Line.Text.IsEmpty())
+	{
+		CloseDialogue();
+		if (StoryWidget)
+		{
+			StoryWidget->HideLine();
+		}
+		++LineIndex;
+		GetWorldTimerManager().SetTimer(LineTimer, this, &AStoryEvent::ShowNextLine, Line.Duration > 0.f ? Line.Duration : 1.5f, false);
+		return;
+	}
+
 	ShowDialogueLine(Line.Speaker, Line.Text);
 
 	// 정해진 줄부터 화면 가운데 카드 표시 (예: 휴대폰 배터리 화면)
@@ -222,6 +273,7 @@ void AStoryEvent::Finish()
 				{
 					MyPC->ShowNotice(FText::FromString(Data.DisplayName.ToString() + TEXT(" 획득")));
 				}
+				UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_ItemPickup"));
 			}
 		}
 	}
@@ -374,6 +426,82 @@ void AStoryEvent::Finish()
 		{
 			NextEvent->Play();
 		}
+	}
+}
+
+void AStoryEvent::PlayEventSound()
+{
+	if (!EventSound) return;
+
+	FVector Location;
+	bool b3D = false;
+	if (bSoundBehindPlayer)
+	{
+		// 플레이어가 보는 방향의 반대쪽 3m 지점
+		if (APawn* MyPawn = UGameplayStatics::GetPlayerPawn(this, 0))
+		{
+			Location = MyPawn->GetActorLocation() - MyPawn->GetControlRotation().Vector().GetSafeNormal2D() * 300.f;
+			b3D = true;
+		}
+	}
+	else if (SoundSource)
+	{
+		Location = SoundSource->GetActorLocation();
+		b3D = true;
+	}
+
+	if (b3D)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, EventSound, Location, SoundVolume);
+	}
+	else
+	{
+		UGameplayStatics::PlaySound2D(this, EventSound, SoundVolume);
+	}
+}
+
+void AStoryEvent::StartFlicker()
+{
+	// 이름으로 조명 찾기 (DoorBase 와 같은 방식)
+	FlickerLights.Reset();
+	TArray<AActor*> FoundActors;
+	UGameplayStatics::GetAllActorsOfClass(this, AActor::StaticClass(), FoundActors);
+	for (AActor* Actor : FoundActors)
+	{
+		if (Actor && FlickerLightNames.Contains(Actor->GetFName()))
+		{
+			TArray<ULightComponent*> Lights;
+			Actor->GetComponents<ULightComponent>(Lights);
+			FlickerLights.Append(Lights);
+		}
+	}
+
+	FlickerStep = 0;
+	GetWorldTimerManager().SetTimer(FlickerTimer, this, &AStoryEvent::UpdateFlicker, 0.09f, true);
+}
+
+void AStoryEvent::UpdateFlicker()
+{
+	// 꺼짐/켜짐을 몇 번 반복한 뒤 원래대로 켠다
+	static const bool Pattern[] = { false, true, false, false, true, false, true };
+	const int32 Count = UE_ARRAY_COUNT(Pattern);
+	const bool bOn = FlickerStep >= Count ? true : Pattern[FlickerStep];
+
+	for (ULightComponent* Light : FlickerLights)
+	{
+		if (Light)
+		{
+			Light->SetVisibility(bOn);
+		}
+	}
+
+	// 맵 조명이 어두운 곳이라 화면도 같이 살짝 어둡게 해서 깜빡임이 잘 보이도록
+	FadeScreen(bOn ? 0.f : 0.6f, bOn ? 0.f : 0.6f, 0.f);
+
+	++FlickerStep;
+	if (FlickerStep > Count)
+	{
+		GetWorldTimerManager().ClearTimer(FlickerTimer);
 	}
 }
 

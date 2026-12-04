@@ -1,4 +1,5 @@
 ﻿#include "PhoneWidget.h"
+#include "GSD2FunctionLibrary.h"
 #include "StoryEvent.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
@@ -60,6 +61,7 @@ void UPhoneWidget::Setup(AStoryEvent* InOwnerEvent, bool bInHasBattery)
 
 void UPhoneWidget::OnPowerClicked()
 {
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_UI_Click"));
 	ClearButtons();
 	ScreenText->SetText(FText::FromString(TEXT("...\n\n(화면이 켜지지 않는다)\n배터리가 없잖아...")));
 
@@ -75,6 +77,8 @@ void UPhoneWidget::OnPowerClicked()
 
 void UPhoneWidget::OnBatteryClicked()
 {
+	// 보조배터리 연결 소리 (인벤토리 결합과 같은 소리)
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_Combine"));
 	ClearButtons();
 	ScreenText->SetText(FText::FromString(TEXT("충전 중...")));
 
@@ -91,6 +95,7 @@ void UPhoneWidget::ShowLockScreen()
 
 void UPhoneWidget::OnEmergencyClicked()
 {
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_PhoneKey"));
 	ClearButtons();
 	DialNumber.Empty();
 	ScreenText->SetText(FText::FromString(TEXT("긴급전화\n\n_")));
@@ -150,6 +155,7 @@ void UPhoneWidget::OnEmergencyClicked()
 
 void UPhoneWidget::OnDigitClicked()
 {
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_PhoneKey"));
 	// 어느 숫자인지: 마우스가 올라가 있는 버튼을 찾는다
 	for (int32 Digit = 0; Digit < DigitButtons.Num(); ++Digit)
 	{
@@ -163,6 +169,7 @@ void UPhoneWidget::OnDigitClicked()
 
 void UPhoneWidget::OnDeleteClicked()
 {
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_PhoneKey"));
 	if (!DialNumber.IsEmpty())
 	{
 		DialNumber.LeftChopInline(1);
@@ -172,6 +179,7 @@ void UPhoneWidget::OnDeleteClicked()
 
 void UPhoneWidget::OnCallClicked()
 {
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_PhoneKey"));
 	if (DialNumber != TEXT("112"))
 	{
 		ScreenText->SetText(FText::FromString(FString::Printf(TEXT("%s\n\n연결할 수 없는 번호입니다."), *DialNumber)));

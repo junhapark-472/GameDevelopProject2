@@ -89,4 +89,9 @@ public:
 
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Faucet")
 	bool bTurnedOn = false;
+
+private:
+	// 물 흐르는 소리 (수도꼭지에 붙어서 반복 재생)
+	UPROPERTY(Transient)
+	TObjectPtr<class UAudioComponent> WaterAudio;
 };

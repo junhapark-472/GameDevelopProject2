@@ -7,6 +7,8 @@
 #include "Engine/StaticMeshActor.h"
 #include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
+#include "Components/AudioComponent.h"
+#include "Sound/SoundBase.h"
 
 ADragSearchStation::ADragSearchStation()
 {
@@ -91,6 +93,10 @@ void ADragSearchStation::OnInspectEnd()
 {
 	Super::OnInspectEnd();
 	Grabbed = nullptr;
+	if (DragAudio)
+	{
+		DragAudio->Stop();
+	}
 	SetActorTickEnabled(false);
 }
 
@@ -158,6 +164,16 @@ void ADragSearchStation::HandleInspectPress()
 
 		Grabbed = HitActor;
 		GrabPlaneZ = Hit.ImpactPoint.Z;
+
+		// 잡동사니 뒤적이는 소리 (끄는 동안만)
+		if (!DragAudio)
+		{
+			DragAudio = UGameplayStatics::SpawnSound2D(this, UGSD2FunctionLibrary::LoadSound(TEXT("S_Rummage")), 0.8f, 1.f, 0.f, nullptr, false, false);
+		}
+		else
+		{
+			DragAudio->Play();
+		}
 		GrabOffset = Center - Hit.ImpactPoint;
 		PivotToCenter = Center - HitActor->GetActorLocation();
 	}
@@ -166,6 +182,10 @@ void ADragSearchStation::HandleInspectPress()
 void ADragSearchStation::HandleInspectRelease()
 {
 	Grabbed = nullptr;
+	if (DragAudio)
+	{
+		DragAudio->Stop();
+	}
 }
 
 void ADragSearchStation::Tick(float DeltaTime)

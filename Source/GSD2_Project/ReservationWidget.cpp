@@ -1,4 +1,5 @@
 ﻿#include "ReservationWidget.h"
+#include "GSD2FunctionLibrary.h"
 #include "StoryEvent.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
@@ -84,6 +85,10 @@ void UReservationWidget::AddRow(const FString& Label, const FString& Value)
 
 void UReservationWidget::OnReserveClicked()
 {
+	// 마우스 클릭음 + 예약 완료 알림음
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_MouseClick"));
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_UI_Notify"));
+
 	// 예약 완료 안내로 바꾼다
 	Page->ClearChildren();
 	Page->AddChildToVerticalBox(MakeText(TEXT("예약이 정상적으로 접수되었습니다."), 26.f, DarkText));

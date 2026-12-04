@@ -7,6 +7,7 @@
 class APuzzlePiece;
 class APuzzleSlot;
 class ADoorBase;
+class AStoryEvent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnPuzzleSolved);
 
@@ -48,6 +49,18 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Puzzle")
 	FString SolvedMessage = TEXT("어딘가 열린 것 같다.");
+
+	// 조각을 자리에 놓을 때 소리 (컵: S_CupPlace, 약병: S_BottleClink)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Puzzle|Sound")
+	FName PlaceSoundName;
+
+	// 퍼즐 성공 소리
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Puzzle|Sound")
+	FName SolvedSoundName = TEXT("S_PuzzleDone");
+
+	// 풀렸을 때 이어서 재생할 이벤트 (예: 컵 퍼즐 후 식탁 쪽 의자 소리 → 서랍 잠금 해제음 → 독백)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Puzzle")
+	TObjectPtr<AStoryEvent> SolvedEvent;
 
 	// 풀렸을 때 GameInstance 에 남길 진행 표시 (예: CupPuzzleSolved)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Puzzle|Progress")

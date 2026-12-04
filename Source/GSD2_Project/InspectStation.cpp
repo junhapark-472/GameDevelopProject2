@@ -66,5 +66,8 @@ void AInspectStation::OnInspectStart()
 void AInspectStation::OnInspectEnd()
 {
 	bInspecting = false;
-	InteractBox->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+
+	// 다 끝나서 더 조사할 수 없으면(자물쇠 풀림, 퍼즐 완료, 물건 찾음) 조사 범위를 꺼서
+	// 같은 자리의 다른 상호작용(서랍 안 물건, 휴대폰 꺼내기 등)을 가리지 않게 한다
+	InteractBox->SetCollisionEnabled(CanInspect() ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
 }

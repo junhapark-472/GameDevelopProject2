@@ -65,6 +65,12 @@ void ACodeLock::OnInspectEnd()
 {
 	Super::OnInspectEnd();
 
+	// 풀린 자물쇠는 더 이상 조준되지 않게 (열린 서랍 안을 가리지 않도록)
+	if (bSolved)
+	{
+		DisplayMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+
 	if (LockWidget)
 	{
 		LockWidget->RemoveFromParent();

@@ -52,6 +52,24 @@ void AFoggedMirror::OnConstruction(const FTransform& Transform)
 	CodeText->SetText(FText::FromString(Code));
 }
 
+void AFoggedMirror::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// 맵의 숫자·김 모델을 이름으로 찾아서 처음에는 숨긴다
+	if (RevealActorNames.Num() == 0) return;
+	TArray<AActor*> FoundActors;
+	UGameplayStatics::GetAllActorsOfClass(this, AActor::StaticClass(), FoundActors);
+	for (AActor* Actor : FoundActors)
+	{
+		if (Actor && RevealActorNames.Contains(Actor->GetFName()))
+		{
+			Actor->SetActorHiddenInGame(true);
+			RevealActors.Add(Actor);
+		}
+	}
+}
+
 void AFoggedMirror::Reveal()
 {
 	if (bRevealed || GetWorldTimerManager().IsTimerActive(RevealTimer)) return;
@@ -68,8 +86,19 @@ void AFoggedMirror::FinishReveal()
 	{
 		MirrorMesh->SetMaterial(0, FoggedMaterial);
 	}
-	CodeText->SetText(FText::FromString(Code));
-	CodeText->SetHiddenInGame(false);
+	if (RevealActors.Num() > 0)
+	{
+		// 맵의 숫자·김 모델을 보여준다
+		for (AActor* Actor : RevealActors)
+		{
+			if (Actor) Actor->SetActorHiddenInGame(false);
+		}
+	}
+	else
+	{
+		CodeText->SetText(FText::FromString(Code));
+		CodeText->SetHiddenInGame(false);
+	}
 
 	UGSD2FunctionLibrary::ShowMonologue(this, RevealMessage);
 }

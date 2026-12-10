@@ -1,125 +1,134 @@
 ﻿#include "CodeLock.h"
+#include "CodeLockWidget.h"
 #include "DoorBase.h"
 #include "GSD2FunctionLibrary.h"
+#include "GSD2_ProjectPlayerController.h"
+#include "Camera/CameraComponent.h"
+#include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Components/TextRenderComponent.h"
 #include "Engine/StaticMesh.h"
-#include "Engine/World.h"
+#include "Kismet/GameplayStatics.h"
 #include "UObject/ConstructorHelpers.h"
-
-// ---------------- ACodeDial ----------------
-
-ACodeDial::ACodeDial()
-{
-	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
-	RootComponent = Root;
-
-	// 기본 모양: 엔진 기본 큐브로 만든 폭 12, 높이 18, 두께 6 블록 (앞면이 +X)
-	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
-	Mesh->SetupAttachment(Root);
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
-	if (CubeMesh.Succeeded())
-	{
-		Mesh->SetStaticMesh(CubeMesh.Object);
-	}
-	Mesh->SetRelativeScale3D(FVector(0.06f, 0.12f, 0.18f));
-
-	DigitText = CreateDefaultSubobject<UTextRenderComponent>(TEXT("DigitText"));
-	DigitText->SetupAttachment(Root);
-	DigitText->SetRelativeLocation(FVector(3.5f, 0.f, 0.f));
-	DigitText->SetHorizontalAlignment(EHTA_Center);
-	DigitText->SetVerticalAlignment(EVRTA_TextCenter);
-	DigitText->SetWorldSize(16.f);
-	DigitText->SetTextRenderColor(FColor(255, 220, 0));
-	DigitText->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	DigitText->SetText(FText::FromString(TEXT("0")));
-
-	PromptText = FText::FromString(TEXT("숫자 돌리기"));
-}
-
-void ACodeDial::Interact_Implementation(AActor* Interactor)
-{
-	if (Lock && Lock->bSolved) return;
-
-	SetDigit((Digit + 1) % 10);
-
-	if (Lock)
-	{
-		Lock->OnDialChanged();
-	}
-}
-
-void ACodeDial::SetDigit(int32 NewDigit)
-{
-	Digit = FMath::Clamp(NewDigit, 0, 9);
-	DigitText->SetText(FText::AsNumber(Digit));
-}
-
-// ---------------- ACodeLock ----------------
 
 ACodeLock::ACodeLock()
 {
-	PrimaryActorTick.bCanEverTick = false;
-
-	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
-	RootComponent = Root;
-
-	// 뒷판: 엔진 기본 큐브로 만든 폭 64, 높이 26 판
-	Plate = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Plate"));
-	Plate->SetupAttachment(Root);
+	// 기본 모양: 엔진 기본 큐브로 만든 작은 자물쇠 상자 (맵에 자물쇠 모델이 있으면 게임에서 숨겨서 사용)
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	if (CubeMesh.Succeeded())
 	{
-		Plate->SetStaticMesh(CubeMesh.Object);
+		DisplayMesh->SetStaticMesh(CubeMesh.Object);
 	}
-	Plate->SetRelativeScale3D(FVector(0.04f, 0.64f, 0.26f));
-	Plate->SetRelativeLocation(FVector(-4.f, 0.f, 0.f));
+	DisplayMesh->SetRelativeScale3D(FVector(0.04f, 0.2f, 0.12f));
+
+	// 조사 범위는 자물쇠 앞면, 조사 화면은 정면에서 확대
+	InteractBox->SetBoxExtent(FVector(10.f, 14.f, 10.f));
+	InteractBox->SetRelativeLocation(FVector(6.f, 0.f, 0.f));
+	InspectCamera->SetRelativeLocation(FVector(60.f, 0.f, 0.f));
+	InspectCamera->SetRelativeRotation(FRotator(0.f, 180.f, 0.f));
+
+	PromptText = FText::FromString(TEXT("잠금장치 조사하기"));
 }
 
 void ACodeLock::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// Code 자릿수만큼 다이얼 생성 (06강 SpawnActor)
-	// 앞(+X)에서 볼 때 왼쪽이 첫 번째 자리가 되도록 +Y 쪽부터 배치
-	const int32 NumDials = Code.Len();
-	for (int32 i = 0; i < NumDials; ++i)
+	// 정답 자릿수만큼 0 으로 시작
+	Digits.Init(0, Code.Len());
+
+	// 풀리기 전까지 숨김 (보이지도, 조준되지도 않게)
+	for (AActor* Actor : RevealOnSolved)
 	{
-		const FVector LocalOffset(0.f, ((NumDials - 1) * 0.5f - i) * DialSpacing, 0.f);
-		const FVector SpawnLocation = GetActorTransform().TransformPosition(LocalOffset);
-
-		FActorSpawnParameters SpawnParams;
-		SpawnParams.Owner = this;
-
-		ACodeDial* Dial = GetWorld()->SpawnActor<ACodeDial>(ACodeDial::StaticClass(), SpawnLocation, GetActorRotation(), SpawnParams);
-		if (Dial)
+		if (Actor)
 		{
-			Dial->AttachToActor(this, FAttachmentTransformRules::KeepWorldTransform);
-			Dial->Lock = this;
-			Dials.Add(Dial);
+			Actor->SetActorHiddenInGame(true);
+			Actor->SetActorEnableCollision(false);
 		}
 	}
 }
 
-void ACodeLock::OnDialChanged()
+void ACodeLock::OnInspectStart()
+{
+	Super::OnInspectStart();
+
+	// 숫자 입력 UI 를 만들어 화면에 띄운다 (08강 CreateWidget / AddToViewport)
+	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+	LockWidget = CreateWidget<UCodeLockWidget>(PC, UCodeLockWidget::StaticClass());
+	if (LockWidget)
+	{
+		LockWidget->Setup(this);
+		LockWidget->AddToViewport();
+	}
+}
+
+void ACodeLock::OnInspectEnd()
+{
+	Super::OnInspectEnd();
+
+	// 풀린 자물쇠는 더 이상 조준되지 않게 (열린 서랍 안을 가리지 않도록)
+	if (bSolved)
+	{
+		DisplayMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+
+	if (LockWidget)
+	{
+		LockWidget->RemoveFromParent();
+		LockWidget = nullptr;
+	}
+}
+
+void ACodeLock::ChangeDigit(int32 Index, int32 Amount)
+{
+	if (bSolved || !Digits.IsValidIndex(Index)) return;
+
+	Digits[Index] = ((Digits[Index] + Amount) % 10 + 10) % 10;
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_LockClick"));
+}
+
+void ACodeLock::TryOpen()
 {
 	if (bSolved) return;
 
 	FString Current;
-	for (const ACodeDial* Dial : Dials)
+	for (const int32 Digit : Digits)
 	{
-		Current.AppendInt(Dial->GetDigit());
+		Current.AppendInt(Digit);
 	}
 
-	if (Current != Code) return;
+	if (Current != Code)
+	{
+		UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_LockFail"));
+		UGSD2FunctionLibrary::ShowMonologue(this, WrongMessage);
+		return;
+	}
 
 	bSolved = true;
-	UGSD2FunctionLibrary::ShowMessage(SolvedMessage, FLinearColor::Green);
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_LockOpen"));
+	UGSD2FunctionLibrary::ShowMonologue(this, SolvedMessage);
 
 	if (DoorToUnlock)
 	{
 		DoorToUnlock->Unlock(bOpenDoorOnSolved);
 	}
 
+	UGSD2FunctionLibrary::SetProgressFlag(this, SolvedFlag);
+	UGSD2FunctionLibrary::UpdateObjectiveAndHint(this, NextObjective, NextHint);
+
+	for (AActor* Actor : RevealOnSolved)
+	{
+		if (Actor)
+		{
+			Actor->SetActorHiddenInGame(false);
+			Actor->SetActorEnableCollision(true);
+		}
+	}
+
 	OnOpened.Broadcast();
+
+	// 풀렸으면 조사 화면을 닫고 1인칭으로 돌아간다
+	if (AGSD2_ProjectPlayerController* PC = Cast<AGSD2_ProjectPlayerController>(UGameplayStatics::GetPlayerController(this, 0)))
+	{
+		PC->EndInspection();
+	}
 }

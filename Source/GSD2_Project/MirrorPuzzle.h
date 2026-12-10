@@ -19,6 +19,7 @@ public:
 	AFoggedMirror();
 
 	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void BeginPlay() override;
 	virtual bool CanInspect() const override { return bRevealed; }
 
 	UFUNCTION(BlueprintCallable, Category = "Mirror")
@@ -48,7 +49,15 @@ public:
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Mirror")
 	bool bRevealed = false;
 
+	// 맵에 이미 있는 숫자·김 모델(리이비 님 맵): 시작할 때 숨겼다가 김이 서리면 보여준다
+	// 비어 있지 않으면 내 CodeText 대신 이 모델들을 쓴다
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mirror")
+	TArray<FName> RevealActorNames;
+
 private:
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<AActor>> RevealActors;
+
 	void FinishReveal();
 
 	FTimerHandle RevealTimer;

@@ -28,6 +28,9 @@
 #include "Sound/SoundBase.h"
 #include "PauseWidget.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
+#include "GameFramework/Character.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "GSD2GameInstance.h"
 #include "AudioDevice.h"
 
 // 설정 값 (일시정지 화면에서 바꾼다)
@@ -420,6 +423,9 @@ void AGSD2_ProjectPlayerController::SetupInputComponent()
 
 		// 인벤토리 (기획서 조작법: E)
 		InputComponent->BindKey(EKeys::E, IE_Pressed, this, &AGSD2_ProjectPlayerController::ToggleInventory).bConsumeInput = false;
+
+		// 무전기 힌트(Q)는 준하 님 캐릭터 블루프린트가 처리하고, 여기서는 무전기 소리만 (입력을 막지 않음)
+		InputComponent->BindKey(EKeys::Q, IE_Pressed, this, &AGSD2_ProjectPlayerController::OnRadioKey).bConsumeInput = false;
 	}
 
 	// only add IMCs for local player controllers
@@ -656,4 +662,38 @@ void AGSD2_ProjectPlayerController::ToggleInventory()
 	InputMode.SetHideCursorDuringCapture(false);
 	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 	SetInputMode(InputMode);
+}
+
+void AGSD2_ProjectPlayerController::OnPossess(APawn* InPawn)
+{
+	Super::OnPossess(InPawn);
+
+	// 1인칭 템플릿 캐릭터는 전신 모델(GetMesh)과 1인칭 팔 모델이 따로 있다.
+	// 전신 모델은 "주인에게는 안 보임"이라 평소엔 안 보이지만, 거울 반사나 조사 카메라·연출 카메라에서는 보여서
+	// 거울에 기본 언리얼 캐릭터가 비치거나 배수구 조사 화면을 가렸다 → 게임에서는 숨기고 그림자도 끈다
+	const ACharacter* MyCharacter = Cast<ACharacter>(InPawn);
+	USkeletalMeshComponent* Body = MyCharacter ? MyCharacter->GetMesh() : nullptr;
+	if (!Body) return;
+
+	TArray<USkeletalMeshComponent*> Meshes;
+	MyCharacter->GetComponents<USkeletalMeshComponent>(Meshes);
+	if (Meshes.Num() > 1)   // 팔 모델이 따로 있을 때만 (팔까지 사라지지 않게)
+	{
+		Body->SetHiddenInGame(true);   // 자식(팔 모델)에는 전파하지 않음
+		Body->SetCastShadow(false);
+	}
+}
+
+void AGSD2_ProjectPlayerController::OnRadioKey()
+{
+	// 무전기를 받은 뒤(로비) 또는 방탈출 맵에서만. 대사·조사 화면 중에는 소리 내지 않는다
+	const bool bHasRadio = UGSD2FunctionLibrary::HasProgressFlag(this, TEXT("RadioGiven"))
+		|| GetWorld()->GetMapName().Contains(TEXT("Integration"));
+	if (!bHasRadio || IsInspecting() || IsMoveInputIgnored()) return;
+
+	// 보관함을 연 뒤부터는 직원이 응답하지 않는다 → 지지직 잡음
+	const UGSD2GameInstance* GameInstance = Cast<UGSD2GameInstance>(GetGameInstance());
+	const bool bNoAnswer = (GameInstance && GameInstance->IsRadioNoiseOnly())
+		|| UGSD2FunctionLibrary::HasProgressFlag(this, TEXT("PhoneBoxOpened"));
+	UGSD2FunctionLibrary::PlaySFX(this, bNoAnswer ? TEXT("S_RadioStaticShort") : TEXT("S_RadioBeep"));
 }

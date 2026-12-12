@@ -205,6 +205,12 @@ protected:
 	/** Input mapping context setup */
 	virtual void SetupInputComponent() override;
 
+	/** 캐릭터에 빙의할 때: 1인칭 팔 모델과 따로 있는 전신 모델(기본 언리얼 캐릭터)을 숨긴다 */
+	virtual void OnPossess(APawn* InPawn) override;
+
+	/** Q(무전기 힌트)를 누르면 무전기 소리. 직원이 응답하지 않는 구간(보관함을 연 뒤)은 잡음 */
+	void OnRadioKey();
+
 	/** Returns true if the player should use UMG touch controls */
 	bool ShouldUseTouchControls() const;
 };

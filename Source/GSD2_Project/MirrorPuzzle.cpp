@@ -124,25 +124,72 @@ AFaucet::AFaucet()
 	PromptText = FText::FromString(TEXT("수도꼭지 틀기"));
 }
 
+void AFaucet::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// 수증기 액터를 이름으로 찾아 두고, 물을 틀기 전에는 숨긴다
+	TArray<AActor*> FoundActors;
+	UGameplayStatics::GetAllActorsOfClass(this, AActor::StaticClass(), FoundActors);
+	for (AActor* Actor : FoundActors)
+	{
+		if (Actor && SteamActorNames.Contains(Actor->GetFName()))
+		{
+			SteamActors.Add(Actor);
+		}
+	}
+	SetSteamVisible(false);
+}
+
+void AFaucet::SetSteamVisible(bool bVisible)
+{
+	for (AActor* Steam : SteamActors)
+	{
+		if (Steam)
+		{
+			Steam->SetActorHiddenInGame(!bVisible);
+		}
+	}
+}
+
 void AFaucet::Interact_Implementation(AActor* Interactor)
 {
 	// 배수구 조사 전에는 반응하지 않는다
 	if (!UGSD2FunctionLibrary::HasProgressFlag(this, RequiredFlag)) return;
 
+	// 손잡이 돌리는 소리
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_Faucet"), this);
+
 	if (bTurnedOn)
 	{
-		UGSD2FunctionLibrary::ShowMonologue(this, AlreadyOnMessage);
+		// 켜져 있으면 잠근다: 물소리를 서서히 끈다 (14강 FadeOut)
+		bTurnedOn = false;
+		SetSteamVisible(false);
+		if (WaterAudio)
+		{
+			WaterAudio->FadeOut(0.5f, 0.f);
+			WaterAudio = nullptr;
+		}
+		UGSD2FunctionLibrary::ShowMonologue(this, TurnOffMessage);
 		return;
 	}
 
 	bTurnedOn = true;
+	SetSteamVisible(true);
 
-	// 손잡이 돌리는 소리 + 물 흐르는 소리(수도꼭지 위치에서 3D, 반복)
-	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_Faucet"), this);
+	// 물 흐르는 소리(수도꼭지 위치에서 3D, 반복)
 	if (USoundBase* Water = UGSD2FunctionLibrary::LoadSound(TEXT("S_TapWater")))
 	{
 		WaterAudio = UGameplayStatics::SpawnSoundAttached(Water, Mesh);
 	}
+
+	// 거울에 김이 서리는 연출은 처음 틀 때 한 번만
+	if (bMirrorRevealed)
+	{
+		UGSD2FunctionLibrary::ShowMonologue(this, TurnOnAgainMessage);
+		return;
+	}
+	bMirrorRevealed = true;
 
 	UGSD2FunctionLibrary::SetProgressFlag(this, TurnOnFlag);
 	UGSD2FunctionLibrary::ShowMonologue(this, TurnOnMessage);
@@ -156,5 +203,6 @@ void AFaucet::Interact_Implementation(AActor* Interactor)
 FText AFaucet::GetPromptText() const
 {
 	// 조건을 만족하기 전에는 안내 문구를 띄우지 않는다
-	return UGSD2FunctionLibrary::HasProgressFlag(this, RequiredFlag) ? PromptText : FText::GetEmpty();
+	if (!UGSD2FunctionLibrary::HasProgressFlag(this, RequiredFlag)) return FText::GetEmpty();
+	return bTurnedOn ? TurnOffPromptText : PromptText;
 }

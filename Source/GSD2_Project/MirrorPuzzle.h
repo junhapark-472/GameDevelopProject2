@@ -72,11 +72,16 @@ class GSD2_PROJECT_API AFaucet : public AInteractableBase
 public:
 	AFaucet();
 
+	virtual void BeginPlay() override;
 	virtual void Interact_Implementation(AActor* Interactor) override;
 	virtual FText GetPromptText() const override;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Faucet")
 	TObjectPtr<UStaticMeshComponent> Mesh;
+
+	// 물을 틀면 보이고 잠그면 사라지는 수증기 액터 이름 (예: 욕실에 둔 Local Fog Volume)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet")
+	TArray<FName> SteamActorNames;
 
 	// 김이 서릴 거울
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet")
@@ -94,12 +99,29 @@ public:
 	FString TurnOnMessage = TEXT("뜨거운 물을 틀었다. 김이 올라온다...");
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet")
-	FString AlreadyOnMessage = TEXT("물은 계속 흐르고 있다.");
+	FString TurnOffMessage = TEXT("물을 잠갔다.");
+
+	// 잠근 뒤 다시 틀 때 (거울 연출은 처음 한 번만)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet")
+	FString TurnOnAgainMessage = TEXT("다시 뜨거운 물을 틀었다.");
+
+	// 잠갔을 때의 안내 문구
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet")
+	FText TurnOffPromptText = FText::FromString(TEXT("수도꼭지 잠그기"));
 
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Faucet")
 	bool bTurnedOn = false;
 
 private:
+	// 거울 연출을 이미 했는지 (물을 껐다 켜도 한 번만)
+	bool bMirrorRevealed = false;
+
+	// 이름으로 찾아 둔 수증기 액터
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<AActor>> SteamActors;
+
+	void SetSteamVisible(bool bVisible);
+
 	// 물 흐르는 소리 (수도꼭지에 붙어서 반복 재생)
 	UPROPERTY(Transient)
 	TObjectPtr<class UAudioComponent> WaterAudio;

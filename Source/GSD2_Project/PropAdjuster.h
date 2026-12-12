@@ -18,6 +18,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "PropAdjuster")
 	TMap<FName, FVector> MoveOffsets;
 
+	// 게임에서 숨길 액터 이름 (예: 냉장고 옆 가족 그림 액자)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "PropAdjuster")
+	TArray<FName> HideActorNames;
+
 protected:
 	virtual void BeginPlay() override;
 };

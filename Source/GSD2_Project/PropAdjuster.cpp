@@ -23,5 +23,12 @@ void APropAdjuster::BeginPlay()
 			Actor->GetRootComponent()->SetMobility(EComponentMobility::Movable);
 			Actor->AddActorWorldOffset(*Offset);
 		}
+
+		// 숨기기: 보이지 않게 + 조준·충돌도 끈다
+		if (HideActorNames.Contains(Actor->GetFName()))
+		{
+			Actor->SetActorHiddenInGame(true);
+			Actor->SetActorEnableCollision(false);
+		}
 	}
 }

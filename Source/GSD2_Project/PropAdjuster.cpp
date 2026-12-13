@@ -1,5 +1,6 @@
 ﻿#include "PropAdjuster.h"
 #include "Kismet/GameplayStatics.h"
+#include "Components/PrimitiveComponent.h"
 
 APropAdjuster::APropAdjuster()
 {
@@ -29,6 +30,17 @@ void APropAdjuster::BeginPlay()
 		{
 			Actor->SetActorHiddenInGame(true);
 			Actor->SetActorEnableCollision(false);
+		}
+
+		// 조준 무시: 상호작용 조준은 Visibility 채널을 쓰므로 그 채널만 통과시킨다
+		if (IgnoreTraceActorNames.Contains(Actor->GetFName()))
+		{
+			TArray<UPrimitiveComponent*> Prims;
+			Actor->GetComponents<UPrimitiveComponent>(Prims);
+			for (UPrimitiveComponent* Prim : Prims)
+			{
+				Prim->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
+			}
 		}
 	}
 }

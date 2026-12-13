@@ -22,6 +22,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "PropAdjuster")
 	TArray<FName> HideActorNames;
 
+	// 조준(F 상호작용)에서 무시할 액터 이름 (보이고 부딪히기는 그대로)
+	// 예: 일기장 모델이 옆에 끼워진 쪽지를 가려서 쪽지를 조준할 수 없을 때
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "PropAdjuster")
+	TArray<FName> IgnoreTraceActorNames;
+
 protected:
 	virtual void BeginPlay() override;
 };

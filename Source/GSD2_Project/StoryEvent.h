@@ -13,6 +13,7 @@ class UPhoneWidget;
 class UUserWidget;
 class USoundBase;
 class ULightComponent;
+class UAudioComponent;
 
 // 대사 한 줄 (말하는 사람 + 내용)
 USTRUCT(BlueprintType)
@@ -70,9 +71,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
 	TArray<FStoryLine> Lines;
 
-	// 대사가 나오는 동안 이동/시점 회전 막기
+	// 대사가 나오는 동안 이동 막기
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
 	bool bLockPlayer = true;
+
+	// 12/13: 대사 중에도 시점은 돌릴 수 있게 (화면이 고정돼 답답하다는 테스트 의견)
+	// → 시점까지 막아야 하는 연출에서만 켠다
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
+	bool bLockLook = false;
 
 	// 검은 화면 위에 대사 표시 (암전, 엔딩 텍스트)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Story")
@@ -288,6 +294,11 @@ private:
 	void OnClickNext();
 	bool bWaitingClick = false;
 	bool bClickBound = false;
+
+	// 소리만 나오는 줄의 효과음 (클릭으로 건너뛰면 소리도 같이 줄인다)
+	UPROPERTY()
+	TObjectPtr<UAudioComponent> BeatAudio;
+	void StopBeatAudio();
 
 	void Finish();
 	void SetPlayerLocked(bool bLocked, bool bShowCursor);

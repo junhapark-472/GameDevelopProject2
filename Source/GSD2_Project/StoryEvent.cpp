@@ -6,6 +6,7 @@
 #include "GSD2_ProjectPlayerController.h"
 #include "Components/LightComponent.h"
 #include "Sound/SoundBase.h"
+#include "Components/AudioComponent.h"
 #include "DoorBase.h"
 #include "GSD2FunctionLibrary.h"
 #include "GSD2GameInstance.h"
@@ -112,7 +113,12 @@ void AStoryEvent::Play()
 	// 대상 쪽으로 시점 돌리기 (05강 FindLookAtRotation)
 	if (LookAtTarget && MyPC && MyPawn)
 	{
-		const FVector EyeLocation = MyPawn->GetPawnViewLocation();
+		// 12/13: 실제 화면을 찍는 카메라 위치에서 계산 (폰의 눈 위치와 카메라가 달라 조준점이 몇 cm 어긋났었다)
+		FVector EyeLocation = MyPawn->GetPawnViewLocation();
+		if (MyPC->PlayerCameraManager)
+		{
+			EyeLocation = MyPC->PlayerCameraManager->GetCameraLocation();
+		}
 		MyPC->SetControlRotation(UKismetMathLibrary::FindLookAtRotation(EyeLocation, LookAtTarget->GetActorLocation()));
 	}
 
@@ -135,6 +141,14 @@ void AStoryEvent::Play()
 	if (Lines.Num() > 0)
 	{
 		SetPlayerLocked(bLockPlayer, false);
+		// 이동만 막고 시점은 자유롭게 (bLockLook 을 켠 연출만 시점도 고정)
+		if (bLockPlayer && !bLockLook)
+		{
+			if (APlayerController* LookPC = UGameplayStatics::GetPlayerController(this, 0))
+			{
+				LookPC->ResetIgnoreLookInput();
+			}
+		}
 		GetWidget()->SetBlack(bBlackScreen);
 
 		// 마우스 왼쪽 버튼으로 대사 넘기기 (04강 키 바인딩)
@@ -153,8 +167,22 @@ void AStoryEvent::OnClickNext()
 {
 	if (!bWaitingClick) return;
 
+	// 12/13: 시간이 정해진 줄(효과음만 나오는 순간 포함)도 클릭하면 바로 다음 줄로
+	// → 기다리던 타이머를 지우고, 건너뛴 효과음은 짧게 줄여서 끈다
 	bWaitingClick = false;
+	GetWorldTimerManager().ClearTimer(LineTimer);
+	StopBeatAudio();
 	ShowNextLine();
+}
+
+void AStoryEvent::StopBeatAudio()
+{
+	// 소리가 이미 끝나 사라졌을 수도 있으므로 IsValid 로 확인
+	if (IsValid(BeatAudio))
+	{
+		BeatAudio->FadeOut(0.3f, 0.f);
+		BeatAudio = nullptr;
+	}
 }
 
 void AStoryEvent::ShowNextLine()
@@ -167,15 +195,18 @@ void AStoryEvent::ShowNextLine()
 
 	const FStoryLine& Line = Lines[LineIndex];
 
-	// 이 줄의 효과음
-	if (Line.Sound)
-	{
-		UGameplayStatics::PlaySound2D(this, Line.Sound);
-	}
+	// 타이머로 넘어온 경우에도 이전 줄의 클릭 대기는 끝낸다
+	bWaitingClick = false;
+	BeatAudio = nullptr;
 
 	// 글씨가 없는 줄 = 소리만 나오는 순간 (대사창을 숨기고 정해진 시간 뒤 다음 줄로)
 	if (Line.Text.IsEmpty())
 	{
+		// 건너뛸 때 끌 수 있도록 오디오 컴포넌트로 재생 (PlaySound2D 는 중간에 끌 수 없다)
+		if (Line.Sound)
+		{
+			BeatAudio = UGameplayStatics::SpawnSound2D(this, Line.Sound);
+		}
 		CloseDialogue();
 		if (StoryWidget)
 		{
@@ -183,7 +214,14 @@ void AStoryEvent::ShowNextLine()
 		}
 		++LineIndex;
 		GetWorldTimerManager().SetTimer(LineTimer, this, &AStoryEvent::ShowNextLine, Line.Duration > 0.f ? Line.Duration : 1.5f, false);
+		bWaitingClick = true;
 		return;
+	}
+
+	// 대사가 있는 줄의 효과음 (비명 등은 대사를 넘겨도 끝까지 재생)
+	if (Line.Sound)
+	{
+		UGameplayStatics::PlaySound2D(this, Line.Sound);
 	}
 
 	ShowDialogueLine(Line.Speaker, Line.Text);
@@ -200,11 +238,8 @@ void AStoryEvent::ShowNextLine()
 		// 시간이 정해진 줄은 그 시간이 지나면 자동으로 다음 줄 (06강 타이머)
 		GetWorldTimerManager().SetTimer(LineTimer, this, &AStoryEvent::ShowNextLine, Line.Duration, false);
 	}
-	else
-	{
-		// 나머지는 클릭을 기다린다
-		bWaitingClick = true;
-	}
+	// 어느 줄이든 클릭하면 넘어간다 (12/13 전에는 시간이 정해진 줄은 클릭이 안 먹었다)
+	bWaitingClick = true;
 }
 
 void AStoryEvent::Finish()

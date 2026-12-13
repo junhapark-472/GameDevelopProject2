@@ -695,5 +695,16 @@ void AGSD2_ProjectPlayerController::OnRadioKey()
 	const UGSD2GameInstance* GameInstance = Cast<UGSD2GameInstance>(GetGameInstance());
 	const bool bNoAnswer = (GameInstance && GameInstance->IsRadioNoiseOnly())
 		|| UGSD2FunctionLibrary::HasProgressFlag(this, TEXT("PhoneBoxOpened"));
-	UGSD2FunctionLibrary::PlaySFX(this, bNoAnswer ? TEXT("S_RadioStaticShort") : TEXT("S_RadioBeep"));
+	bRadioNoAnswer = bNoAnswer;
+
+	// 무전기 켜지는 소리(딸깍 + 짧은 잡음)를 먼저 내고, 0.35초 뒤에 응답 소리 (06강 타이머)
+	// 연타해도 소리가 겹치지 않도록 응답 대기 중에는 무시
+	if (GetWorldTimerManager().IsTimerActive(RadioReplyTimer)) return;
+	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_RadioOn"));
+	GetWorldTimerManager().SetTimer(RadioReplyTimer, this, &AGSD2_ProjectPlayerController::PlayRadioReply, 0.35f, false);
+}
+
+void AGSD2_ProjectPlayerController::PlayRadioReply()
+{
+	UGSD2FunctionLibrary::PlaySFX(this, bRadioNoAnswer ? TEXT("S_RadioStaticShort") : TEXT("S_RadioBeep"));
 }

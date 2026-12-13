@@ -211,6 +211,11 @@ protected:
 	/** Q(무전기 힌트)를 누르면 무전기 소리. 직원이 응답하지 않는 구간(보관함을 연 뒤)은 잡음 */
 	void OnRadioKey();
 
+	// 12/13: Q 를 누르면 무전기 켜지는 소리 → 잠깐 뒤 응답(삑 / 잡음)
+	void PlayRadioReply();
+	FTimerHandle RadioReplyTimer;
+	bool bRadioNoAnswer = false;
+
 	/** Returns true if the player should use UMG touch controls */
 	bool ShouldUseTouchControls() const;
 };

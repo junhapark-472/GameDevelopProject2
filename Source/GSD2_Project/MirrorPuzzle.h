@@ -7,6 +7,7 @@
 class UStaticMeshComponent;
 class UTextRenderComponent;
 class UMaterialInterface;
+class UStaticMesh;
 
 // 욕실 거울: 평소엔 숫자가 안 보이다가 Reveal() 호출 시 김이 서리며 숫자가 드러난다
 // 숫자가 드러난 뒤에는 F 로 거울을 확대해서 볼 수 있다 (조사 시점). 숫자는 계속 유지된다
@@ -73,11 +74,46 @@ public:
 	AFaucet();
 
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaTime) override;
 	virtual void Interact_Implementation(AActor* Interactor) override;
 	virtual FText GetPromptText() const override;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Faucet")
 	TObjectPtr<UStaticMeshComponent> Mesh;
+
+	// ---- 12/13 수증기: 반투명 판(Plane) 여러 장을 카메라 쪽으로 돌려 세우고 위로 띄우며 키우고 흐리게 한다 ----
+	// (파티클 시스템 없이 Tick 에서 직접 움직이는 간단한 "코드 파티클")
+
+	// 수증기 재질 (반투명, 가운데만 진한 동그라미. Opacity 파라미터로 진하기 조절)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet|Steam")
+	TObjectPtr<UMaterialInterface> SteamMaterial;
+
+	// 수증기가 피어오르기 시작하는 월드 위치 (욕조 물 위). 0 이면 수도꼭지 위치
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet|Steam")
+	FVector SteamOrigin = FVector::ZeroVector;
+
+	// 동시에 떠 있는 수증기 판 개수 / 한 장이 사라질 때까지의 시간(초)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet|Steam")
+	int32 SteamPuffCount = 14;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet|Steam")
+	float SteamLifetime = 3.5f;
+
+	// 올라가는 속도(cm/초), 시작/끝 크기(cm), 가장 진할 때 불투명도, 옆으로 퍼지는 범위(cm)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet|Steam")
+	float SteamRiseSpeed = 22.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet|Steam")
+	float SteamStartSize = 15.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet|Steam")
+	float SteamEndSize = 70.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet|Steam")
+	float SteamMaxOpacity = 0.35f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet|Steam")
+	float SteamSpread = 15.f;
 
 	// 물을 틀면 보이고 잠그면 사라지는 수증기 액터 이름 (예: 욕실에 둔 Local Fog Volume)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet")
@@ -122,7 +158,27 @@ private:
 
 	void SetSteamVisible(bool bVisible);
 
-	// 물 흐르는 소리 (수도꼭지에 붙어서 반복 재생)
+	// 물 흐르는 소리 (수도꼭지에 붙어서 재생, 12/13 부터 한 번만)
 	UPROPERTY(Transient)
 	TObjectPtr<class UAudioComponent> WaterAudio;
+
+	// 수증기 판들과 각 판의 재질(진하기 조절용), 나이(초), 시작 위치, 옆으로 흘러가는 방향
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> SteamPuffs;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<class UMaterialInstanceDynamic>> SteamMIDs;
+
+	TArray<float> PuffAge;
+	TArray<FVector> PuffStart;
+	TArray<FVector> PuffDrift;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMesh> PlaneMesh;
+
+	bool bSteamOn = false;
+	float SteamSpawnTimer = 0.f;
+
+	void CreateSteamPuffs();
+	void StartPuff(int32 Index);
 };

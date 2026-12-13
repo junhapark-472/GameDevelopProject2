@@ -49,7 +49,7 @@ public:
 	/** 아이템 획득 같은 짧은 알림 (Duration 초 뒤에 사라짐) */
 	void ShowNotice(const FText& Text, float Duration = 2.5f);
 
-	/** 화면을 Time 초 동안 From → To 진하기로 검게 바꾼다 (1 = 완전히 검음, Time 0 = 바로) */
+	/** 화면을 Time 초 동안 From 에서 To 진하기로 바꾼다 (1 = 완전히 검음, Time 0 = 바로) */
 	void FadeScreen(float FromAlpha, float ToAlpha, float Time);
 
 	/** 배경음악 / 환경음 (반복 재생, 서서히 커지고 작아짐) */
@@ -183,7 +183,7 @@ protected:
 	void ShowNextTutorial();
 	void HideNotice();
 
-	/** 독백용 대사창 위젯 블루프린트 (기본값: 준하 님 WBP_Dialogue) */
+	/** 독백용 대사창 위젯 블루프린트 (기본값: 준하님 WBP_Dialogue) */
 	UPROPERTY(EditDefaultsOnly, Category = "UI")
 	TSubclassOf<UUserWidget> SubtitleWidgetClass;
 
@@ -211,7 +211,7 @@ protected:
 	/** Q(무전기 힌트)를 누르면 무전기 소리. 직원이 응답하지 않는 구간(보관함을 연 뒤)은 잡음 */
 	void OnRadioKey();
 
-	// 12/13: Q 를 누르면 무전기 켜지는 소리 → 잠깐 뒤 응답(삑 / 잡음)
+	// 무전기 켜지는 소리 뒤에 이어서 낼 응답 소리
 	void PlayRadioReply();
 	FTimerHandle RadioReplyTimer;
 	bool bRadioNoAnswer = false;

@@ -18,7 +18,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Interaction")
 	void TryInteract();
 
-	// 지금 바라보고 있는 상호작용 대상 (없으면 nullptr) - HUD 조준점 표시에도 사용
+	// 지금 바라보고 있는 상호작용 대상 (없으면 nullptr). HUD 조준점 표시에도 사용
 	UFUNCTION(BlueprintCallable, Category = "Interaction")
 	AInteractableBase* FindInteractable() const;
 

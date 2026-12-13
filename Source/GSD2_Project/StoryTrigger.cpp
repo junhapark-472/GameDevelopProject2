@@ -28,7 +28,7 @@ void AStoryTrigger::BeginPlay()
 
 	if (bPlayOnOverlap)
 	{
-		// 겹침 방식: 조준(Visibility)은 무시하고 플레이어(Pawn)와 겹치면 이벤트 (06강)
+		// 겹침 방식: 조준(Visibility)은 무시하고 플레이어(Pawn)와 겹치면 이벤트
 		Box->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
 		Box->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
 		Box->OnComponentBeginOverlap.AddDynamic(this, &AStoryTrigger::OnBoxBeginOverlap);

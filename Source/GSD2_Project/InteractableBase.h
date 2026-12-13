@@ -14,13 +14,13 @@ public:
 
 	virtual void BeginPlay() override;
 
-	// 블루프린트에서 가져가서 오브젝트 상호작용 제작
+	// 상호작용 오브젝트의 부모 클래스 (블루프린트에서도 상속해서 사용)
 
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Interaction")
 	void Interact(AActor* Interactor);
 	virtual void Interact_Implementation(AActor* Interactor);
 
-	// 조준했을 때 화면에 표시할 행동 이름 (예: 줍기, 문 열기) - 각 오브젝트에서 바꿔서 사용
+	// 조준했을 때 화면에 표시할 행동 이름 (예: 줍기, 문 열기)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interaction")
 	FText PromptText;
 

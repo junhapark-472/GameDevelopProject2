@@ -19,7 +19,7 @@ public class GSD2_Project : ModuleRules
 			"GameplayStateTreeModule",
 			"UMG",
 			"Slate",
-			"SlateCore" // 12/13: 휴대폰 UI 의 둥근 브러시 / 버튼 스타일(FSlateBrush, FButtonStyle)
+			"SlateCore" // FSlateBrush, FButtonStyle (휴대폰 UI)
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });

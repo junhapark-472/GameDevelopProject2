@@ -8,9 +8,8 @@ class ACodeLock;
 class UButton;
 class UTextBlock;
 
-// 숫자 자물쇠 입력 화면 (08강 UMG)
-// - 자릿수마다 [▲ / 숫자 / ▼] 를 만들고, 아래에 [확인] 버튼
-// - 자물쇠마다 자릿수가 달라질 수 있어서 화면 구성은 C++ 에서 만든다 (WidgetTree->ConstructWidget)
+// 숫자 자물쇠 입력 화면
+// 자물쇠마다 자릿수가 달라서 버튼 배치를 위젯 블루프린트 대신 C++ 에서 만든다.
 UCLASS()
 class GSD2_PROJECT_API UCodeLockWidget : public UUserWidget
 {
@@ -41,7 +40,6 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<ACodeLock> Lock;
 
-	// i 번째 자리의 버튼/숫자
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UButton>> UpButtons;
 

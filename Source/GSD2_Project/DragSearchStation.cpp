@@ -29,19 +29,19 @@ void ADragSearchStation::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// 서랍(DoorBase)이 맵 액터를 붙인 다음에 처리하도록 한 프레임 뒤에 (06강 타이머)
+	// 서랍(DoorBase)이 맵 액터를 붙인 다음에 처리하도록 한 프레임 미룬다
 	GetWorldTimerManager().SetTimerForNextTick(this, &ADragSearchStation::FindActors);
 }
 
 void ADragSearchStation::FindActors()
 {
-	// 서랍에 붙어서 같이 움직이기 (13·14강 AttachToComponent)
+	// 서랍에 붙여서 같이 움직이게 한다
 	if (FollowDoor && FollowDoor->DoorMesh)
 	{
 		AttachToComponent(FollowDoor->DoorMesh, FAttachmentTransformRules::KeepWorldTransform);
 	}
 
-	// 1) 이름이 적힌 맵 액터 모으기
+	// 이름이 적힌 맵 액터 모으기
 	TMap<FName, AActor*> ByName;
 	TArray<AActor*> FoundActors;
 	UGameplayStatics::GetAllActorsOfClass(this, AActor::StaticClass(), FoundActors);
@@ -75,7 +75,7 @@ void ADragSearchStation::FindActors()
 		}
 	}
 
-	// 2) 한 덩어리로 묶기 (휴대폰·이름표를 지퍼백에 붙임)
+	// 휴대폰과 이름표를 지퍼백에 붙여 한 덩어리로
 	for (const TPair<FName, FName>& Pair : AttachToActorNames)
 	{
 		AActor* Child = ByName.FindRef(Pair.Key);
@@ -86,7 +86,7 @@ void ADragSearchStation::FindActors()
 		}
 	}
 
-	// 3) 시작 위치 옮기기 (부모를 옮기면 붙은 물건도 같이 움직인다)
+	// 시작 위치 옮기기 (부모를 옮기면 붙은 물건도 같이 움직인다)
 	for (const TPair<FName, FVector>& Pair : StartMoves)
 	{
 		if (AActor* Actor = ByName.FindRef(Pair.Key))
@@ -95,7 +95,7 @@ void ADragSearchStation::FindActors()
 		}
 	}
 
-	// 4) 끌 수 있는 물건 / 목표 물건 목록
+	// 끌 수 있는 물건 / 목표 물건 목록
 	for (const FName& Name : DraggableActorNames)
 	{
 		if (AActor* Actor = ByName.FindRef(Name)) Draggables.Add(Actor);
@@ -119,7 +119,7 @@ void ADragSearchStation::OnInspectStart()
 	Super::OnInspectStart();
 	SetActorTickEnabled(true);
 
-	// 처음 한 번 드래그 조작 안내 (기획서 4-③)
+	// 처음 한 번 드래그 조작 안내
 	if (!bTutorialShown && !DragTutorial.Text.IsEmpty())
 	{
 		bTutorialShown = true;
@@ -202,7 +202,6 @@ void ADragSearchStation::HandleInspectPress()
 	AActor* HitActor = FindListedActor(Hit.GetActor());
 	if (!HitActor) return;
 
-	// 목표 물건을 클릭하면 획득
 	if (Targets.Contains(HitActor))
 	{
 		bFound = true;
@@ -305,7 +304,7 @@ void ADragSearchStation::Tick(float DeltaTime)
 	Local.Y = FMath::Clamp(Local.Y, -Extent.Y, Extent.Y);
 	const FVector NewCenter = AreaTransform.TransformPosition(Local);
 
-	// 중심 → 기준점으로 되돌리고, 높이는 그대로 둔다
+	// 중심 위치를 다시 기준점 위치로 바꾸고, 높이는 그대로 둔다
 	FVector NewLocation = NewCenter - PivotToCenter;
 	NewLocation.Z = Grabbed->GetActorLocation().Z;
 	Grabbed->SetActorLocation(NewLocation);

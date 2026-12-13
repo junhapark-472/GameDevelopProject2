@@ -9,9 +9,9 @@ class USlider;
 class UTextBlock;
 class UVerticalBox;
 
-// ESC 일시정지 화면 (08강 UMG, 화면 구성은 C++ 에서 만든다)
-// - 계속하기 / 메인 메뉴로 / 게임 종료
-// - 설정: 전체 볼륨, 마우스 감도 (슬라이더)
+// ESC 일시정지 화면 (화면 구성은 C++ 에서 만든다)
+// 계속하기 / 메인 메뉴로 / 게임 종료 버튼과
+// 전체 볼륨, 마우스 감도 슬라이더
 UCLASS()
 class GSD2_PROJECT_API UPauseWidget : public UUserWidget
 {

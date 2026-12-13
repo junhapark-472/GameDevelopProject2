@@ -11,11 +11,10 @@ class AStoryEvent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnPuzzleSolved);
 
-// 배치 퍼즐 (컵 퍼즐, 약병 퍼즐 공용). 식탁/약병 보관함 위치에 배치한다
-// - F : 퍼즐 화면(InspectCamera 시점)으로 전환
-// - 마우스 클릭 : 조각 선택 → 자리 클릭으로 배치 (다른 조각이 있으면 서로 교체)
-// - 같은 PuzzleID 를 가진 PuzzleSlot / PuzzlePiece 를 게임 시작 시 찾아서 묶는다
-// - 모든 자리에 정답 조각이 놓이면 DoorToUnlock 잠금 해제 + 진행 표시/목표/힌트 갱신
+// 배치 퍼즐 (컵 퍼즐, 약병 퍼즐 공용)
+// 같은 PuzzleID 를 가진 PuzzleSlot / PuzzlePiece 를 게임 시작 때 찾아서 묶는다.
+// 조각을 클릭한 뒤 자리를 클릭하면 놓이고, 다른 조각이 있으면 서로 바뀐다.
+// 모든 자리에 정답 조각이 놓이면 DoorToUnlock 을 풀고 진행 표시와 목표를 바꾼다.
 UCLASS()
 class GSD2_PROJECT_API APuzzleManager : public AInspectStation
 {
@@ -54,11 +53,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Puzzle|Sound")
 	FName PlaceSoundName;
 
-	// 퍼즐 성공 소리
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Puzzle|Sound")
 	FName SolvedSoundName = TEXT("S_PuzzleDone");
 
-	// 풀렸을 때 이어서 재생할 이벤트 (예: 컵 퍼즐 후 식탁 쪽 의자 소리 → 서랍 잠금 해제음 → 독백)
+	// 풀렸을 때 이어서 재생할 이벤트
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Puzzle")
 	TObjectPtr<AStoryEvent> SolvedEvent;
 

@@ -97,7 +97,7 @@ UButton* UPauseWidget::AddButton(const FString& Label)
 
 USlider* UPauseWidget::AddSlider(const FString& Label, float MinValue, float MaxValue, float Value, UTextBlock*& OutValueText)
 {
-	// "이름  [=====o----]  값" 한 줄
+	// 이름, 슬라이더, 값을 한 줄에
 	UHorizontalBox* Row = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 
 	UTextBlock* LabelText = MakeText(Label, 18.f);

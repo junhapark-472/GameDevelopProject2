@@ -78,7 +78,7 @@ USoundBase* UGSD2FunctionLibrary::LoadSound(FName SoundName)
 {
 	if (SoundName.IsNone()) return nullptr;
 
-	// 예: S_DoorOpen → /Game/Yonggyu/Sound/S_DoorOpen.S_DoorOpen
+	// 예: S_DoorOpen 이면 /Game/Yonggyu/Sound/S_DoorOpen.S_DoorOpen
 	const FString Path = FString::Printf(TEXT("/Game/Yonggyu/Sound/%s.%s"), *SoundName.ToString(), *SoundName.ToString());
 	return LoadObject<USoundBase>(nullptr, *Path);
 }

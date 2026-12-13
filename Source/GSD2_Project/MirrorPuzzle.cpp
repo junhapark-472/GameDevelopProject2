@@ -15,7 +15,7 @@
 #include "Sound/SoundBase.h"
 #include "UObject/ConstructorHelpers.h"
 
-// ---------------- AFoggedMirror ----------------
+// AFoggedMirror
 
 AFoggedMirror::AFoggedMirror()
 {
@@ -77,7 +77,7 @@ void AFoggedMirror::Reveal()
 {
 	if (bRevealed || GetWorldTimerManager().IsTimerActive(RevealTimer)) return;
 
-	// 김이 서리는 시간만큼 기다렸다가 숫자 표시 (06강 타이머)
+	// 김이 서리는 시간만큼 기다렸다가 숫자 표시
 	GetWorldTimerManager().SetTimer(RevealTimer, this, &AFoggedMirror::FinishReveal, FMath::Max(RevealDelay, 0.01f), false);
 }
 
@@ -106,7 +106,7 @@ void AFoggedMirror::FinishReveal()
 	UGSD2FunctionLibrary::ShowMonologue(this, RevealMessage);
 }
 
-// ---------------- AFaucet ----------------
+// AFaucet
 
 AFaucet::AFaucet()
 {
@@ -126,7 +126,7 @@ AFaucet::AFaucet()
 
 	PromptText = FText::FromString(TEXT("수도꼭지 틀기"));
 
-	// 수증기: 엔진 기본 평면(100x100cm) + 내가 만든 수증기 재질
+	// 수증기용 엔진 기본 평면(100x100cm)과 수증기 재질
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> PlaneFinder(TEXT("/Engine/BasicShapes/Plane.Plane"));
 	if (PlaneFinder.Succeeded())
 	{
@@ -168,7 +168,7 @@ void AFaucet::CreateSteamPuffs()
 
 	for (int32 i = 0; i < SteamPuffCount; ++i)
 	{
-		// 실행 중에 컴포넌트 만들기: NewObject → 설정 → RegisterComponent
+		// 실행 중에 컴포넌트 만들기: NewObject, 설정, RegisterComponent 순서
 		UStaticMeshComponent* Puff = NewObject<UStaticMeshComponent>(this);
 		Puff->SetStaticMesh(PlaneMesh);
 		Puff->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -193,7 +193,7 @@ void AFaucet::CreateSteamPuffs()
 void AFaucet::StartPuff(int32 Index)
 {
 	const FVector Origin = SteamOrigin.IsZero() ? Mesh->GetComponentLocation() : SteamOrigin;
-	// 시작 위치와 흘러가는 방향을 조금씩 다르게 (06강 랜덤)
+	// 시작 위치와 흘러가는 방향을 조금씩 다르게
 	PuffStart[Index] = Origin + FVector(FMath::FRandRange(-SteamSpread, SteamSpread), FMath::FRandRange(-SteamSpread, SteamSpread), 0.f);
 	PuffDrift[Index] = FVector(FMath::FRandRange(-1.f, 1.f), FMath::FRandRange(-1.f, 1.f), 0.f) * SteamSpread;
 	PuffAge[Index] = 0.f;
@@ -204,7 +204,7 @@ void AFaucet::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	// 1) 물이 틀어져 있으면 일정한 간격으로 쉬고 있는 판을 하나씩 출발시킨다
+	// 물이 틀어져 있으면 일정한 간격으로 쉬고 있는 판을 하나씩 출발시킨다
 	if (bSteamOn && SteamPuffs.Num() > 0)
 	{
 		SteamSpawnTimer -= DeltaTime;
@@ -219,7 +219,7 @@ void AFaucet::Tick(float DeltaTime)
 		}
 	}
 
-	// 2) 떠 있는 판들: 위로 올라가며 커지고, 처음엔 진해졌다가 점점 흐려진다. 항상 카메라를 바라본다
+	// 떠 있는 판은 위로 올라가며 커지고, 진해졌다가 흐려진다. 항상 카메라를 바라본다
 	const APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	const FVector CameraLocation = (PC && PC->PlayerCameraManager) ? PC->PlayerCameraManager->GetCameraLocation() : GetActorLocation();
 	bool bAnyActive = false;
@@ -229,7 +229,7 @@ void AFaucet::Tick(float DeltaTime)
 		if (PuffAge[i] < 0.f) continue;
 
 		PuffAge[i] += DeltaTime;
-		const float T = PuffAge[i] / SteamLifetime; // 0 → 1
+		const float T = PuffAge[i] / SteamLifetime; // 0 ~ 1
 		if (T >= 1.f)
 		{
 			PuffAge[i] = -1.f;
@@ -240,7 +240,7 @@ void AFaucet::Tick(float DeltaTime)
 
 		const FVector Location = PuffStart[i] + PuffDrift[i] * T + FVector(0.f, 0.f, SteamRiseSpeed * PuffAge[i]);
 		const float Size = FMath::Lerp(SteamStartSize, SteamEndSize, FMath::Sqrt(T)); // 처음에 빨리 커지고 천천히
-		const float Fade = (T < 0.2f) ? (T / 0.2f) : (1.f - T) / 0.8f;           // 0→1→0
+		const float Fade = (T < 0.2f) ? (T / 0.2f) : (1.f - T) / 0.8f;           // 0 에서 1 로 올라갔다가 다시 0
 
 		SteamPuffs[i]->SetWorldLocation(Location);
 		// 평면은 위(+Z)를 보고 있으므로, Z 축을 카메라 쪽으로 돌리면 판이 카메라를 정면으로 본다
@@ -252,7 +252,7 @@ void AFaucet::Tick(float DeltaTime)
 		}
 	}
 
-	// 3) 물을 잠갔고 남은 판도 다 사라지면 Tick 을 끈다 (안 쓸 때는 비용 0)
+	// 물을 잠갔고 남은 판도 다 사라지면 Tick 을 끈다
 	if (!bSteamOn && !bAnyActive)
 	{
 		SetActorTickEnabled(false);
@@ -275,12 +275,11 @@ void AFaucet::Interact_Implementation(AActor* Interactor)
 	// 배수구 조사 전에는 반응하지 않는다
 	if (!UGSD2FunctionLibrary::HasProgressFlag(this, RequiredFlag)) return;
 
-	// 손잡이 돌리는 소리
 	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_Faucet"), this);
 
 	if (bTurnedOn)
 	{
-		// 켜져 있으면 잠근다: 물소리를 서서히 끈다 (14강 FadeOut)
+		// 켜져 있으면 잠그고 물소리를 서서히 끈다
 		bTurnedOn = false;
 		SetSteamVisible(false);
 		bSteamOn = false; // 떠 있던 수증기는 자연스럽게 사라지게 둔다
@@ -299,7 +298,7 @@ void AFaucet::Interact_Implementation(AActor* Interactor)
 	SteamSpawnTimer = 0.f;
 	SetActorTickEnabled(true);
 
-	// 물 흐르는 소리(수도꼭지 위치에서 3D). 12/13: 반복하지 않고 한 번만 (S_TapWater 에셋의 Looping 을 끔)
+	// 물 흐르는 소리 (수도꼭지 위치에서 3D, 한 번만 재생)
 	if (USoundBase* Water = UGSD2FunctionLibrary::LoadSound(TEXT("S_TapWater")))
 	{
 		WaterAudio = UGameplayStatics::SpawnSoundAttached(Water, Mesh);

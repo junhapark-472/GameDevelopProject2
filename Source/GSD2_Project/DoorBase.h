@@ -10,9 +10,9 @@ class UStaticMeshComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnDoorUnlocked);
 
-// 잠금/열쇠 기능이 있는 문 (방문, 욕실 문, 서랍, 휴대폰 보관함 등에 재사용)
-// - bLocked 가 true 이면 RequiredItemID 아이템이 인벤토리에 있어야 열림
-// - 퍼즐이 풀렸을 때는 퍼즐 쪽에서 Unlock() 을 호출
+// 잠금 기능이 있는 문. 방문, 서랍, 휴대폰 보관함에 같이 쓴다.
+// 잠겨 있으면 RequiredItemID 아이템이 있어야 열리고,
+// 퍼즐로 여는 경우는 퍼즐 쪽에서 Unlock() 을 부른다.
 UCLASS()
 class GSD2_PROJECT_API ADoorBase : public AInteractableBase
 {
@@ -30,7 +30,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Door")
 	void Unlock(bool bAlsoOpen = false);
 
-	// 열려 있으면 닫고, 닫혀 있으면 연다
 	UFUNCTION(BlueprintCallable, Category = "Door")
 	void ToggleDoor();
 
@@ -104,7 +103,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door")
 	FString LockedMessage = TEXT("잠겨 있다.");
 
-	// ---- 효과음 (14강) ----
+	// 효과음
 	// 비워 두면 문은 S_DoorOpen / S_DoorClose, 서랍(bSlide)은 S_DrawerOpen / S_DrawerClose
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Door|Sound")
 	FName OpenSoundName;
@@ -127,7 +126,7 @@ public:
 	FOnDoorUnlocked OnUnlocked;
 
 private:
-	// 0 = 닫힘, 1 = 열림
+	// 0 닫힘 ~ 1 열림
 	float OpenAlpha = 0.f;
 
 	// AttachedActorNames 의 액터를 문/서랍 모델에 붙이기

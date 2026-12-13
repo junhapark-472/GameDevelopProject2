@@ -9,10 +9,10 @@ class UCodeLockWidget;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnCodeLockOpened);
 
-// 숫자 자물쇠 (일기장 0830, 휴대폰 보관함 0211 공용)
-// - F : 자물쇠를 가까이 보는 조사 화면(InspectCamera 시점)으로 전환 + 숫자 입력 UI(CodeLockWidget) 표시
-// - UI 의 ▲/▼ 로 숫자를 바꾸고 [확인] 으로 열기 시도
-// - 맞으면 DoorToUnlock 잠금 해제 + 진행 표시/목표/힌트 갱신, 틀리면 다시 입력
+// 숫자 자물쇠 (일기장, 휴대폰 보관함 공용)
+// F 를 누르면 자물쇠 조사 화면으로 바뀌고 숫자 입력 UI 를 띄운다.
+// 위/아래 버튼으로 숫자를 바꾸고 확인을 누르면 정답과 비교한다.
+// 맞으면 DoorToUnlock 을 풀고 진행 표시와 목표를 바꾼다.
 UCLASS()
 class GSD2_PROJECT_API ACodeLock : public AInspectStation
 {
@@ -32,7 +32,6 @@ public:
 	// Index 번째 자리 숫자를 Amount 만큼 올리거나 내린다 (0~9 순환)
 	void ChangeDigit(int32 Index, int32 Amount);
 
-	// 지금 숫자로 열기 시도
 	void TryOpen();
 
 	// 정답 (자릿수만큼 입력 칸이 생긴다)

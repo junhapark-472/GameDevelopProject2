@@ -32,7 +32,7 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Puzzle")
 	TObjectPtr<UStaticMeshComponent> Mesh;
 
-	// 조각 이름 표시 (테스트용, bShowLabel 로 끄기)
+	// 조각 이름표 (bShowLabel 로 켜고 끈다)
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Puzzle")
 	TObjectPtr<UTextRenderComponent> Label;
 
@@ -44,7 +44,7 @@ public:
 	FName PieceID;
 
 	// 이름표에 보여줄 글씨 (예: B-02 Buspirone). 비우면 PieceID 를 보여줌
-	// (TextRender 기본 글꼴은 한글이 안 나오므로 테스트용은 영문으로)
+	// (TextRender 기본 글꼴은 한글이 안 나와서 영문으로)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Puzzle")
 	FText DisplayName;
 

@@ -50,7 +50,7 @@ public:
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Mirror")
 	bool bRevealed = false;
 
-	// 맵에 이미 있는 숫자·김 모델(리이비 님 맵): 시작할 때 숨겼다가 김이 서리면 보여준다
+	// 맵에 이미 있는 숫자·김 모델(리이비님 맵). 시작할 때 숨겼다가 김이 서리면 보여준다
 	// 비어 있지 않으면 내 CodeText 대신 이 모델들을 쓴다
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mirror")
 	TArray<FName> RevealActorNames;
@@ -81,14 +81,14 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Faucet")
 	TObjectPtr<UStaticMeshComponent> Mesh;
 
-	// ---- 12/13 수증기: 반투명 판(Plane) 여러 장을 카메라 쪽으로 돌려 세우고 위로 띄우며 키우고 흐리게 한다 ----
-	// (파티클 시스템 없이 Tick 에서 직접 움직이는 간단한 "코드 파티클")
+	// 수증기: 반투명 판 여러 장을 카메라 쪽으로 세우고, 위로 띄우면서 키우고 흐리게 한다.
+	// 파티클 시스템 없이 Tick 에서 직접 움직인다.
 
 	// 수증기 재질 (반투명, 가운데만 진한 동그라미. Opacity 파라미터로 진하기 조절)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet|Steam")
 	TObjectPtr<UMaterialInterface> SteamMaterial;
 
-	// 수증기가 피어오르기 시작하는 월드 위치 (욕조 물 위). 0 이면 수도꼭지 위치
+	// 수증기가 피어오르기 시작하는 월드 위치. 0 이면 수도꼭지 위치
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet|Steam")
 	FVector SteamOrigin = FVector::ZeroVector;
 
@@ -115,7 +115,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet|Steam")
 	float SteamSpread = 15.f;
 
-	// 물을 틀면 보이고 잠그면 사라지는 수증기 액터 이름 (예: 욕실에 둔 Local Fog Volume)
+	// 물을 틀면 보이고 잠그면 사라지는 맵 액터 이름
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Faucet")
 	TArray<FName> SteamActorNames;
 
@@ -158,7 +158,7 @@ private:
 
 	void SetSteamVisible(bool bVisible);
 
-	// 물 흐르는 소리 (수도꼭지에 붙어서 재생, 12/13 부터 한 번만)
+	// 물 흐르는 소리 (수도꼭지에 붙어서 재생)
 	UPROPERTY(Transient)
 	TObjectPtr<class UAudioComponent> WaterAudio;
 

@@ -14,12 +14,10 @@ class UTextBlock;
 class UVerticalBox;
 class UWidget;
 
-// 13씬 휴대폰 화면 (08강 UMG, 위젯 블루프린트 없이 코드로 조립)
-// 전원 → (배터리 없음) → 보조배터리 연결 → 충전 → 잠금 화면 → 긴급전화 → 112 입력 → 연결 중 → 통화
-// 12/13: 실제 휴대폰처럼 보이도록 다시 꾸밈
-//  - 둥근 몸체/화면(RoundedBox 브러시), 상단 상태 표시줄, 배터리 아이콘, 둥근 숫자 키패드
-//  - "몸으로 하는 행동"(전원 누르기, 보조배터리 연결)은 휴대폰 아래 버튼,
-//    "휴대폰 화면 안의 조작"(긴급전화, 숫자, 통화)은 화면 안 버튼으로 나눴다
+// 경찰 신고 장면의 휴대폰 화면 (위젯 블루프린트 없이 C++ 로 조립)
+// 순서: 전원, 배터리 없음, 보조배터리 연결, 충전, 잠금 화면, 긴급전화, 112 입력, 통화
+// 전원 누르기, 보조배터리 연결처럼 손으로 하는 행동은 휴대폰 아래 버튼으로,
+// 긴급전화, 숫자, 통화처럼 화면 안의 조작은 화면 안 버튼으로 나눴다.
 UCLASS()
 class GSD2_PROJECT_API UPhoneWidget : public UUserWidget
 {
@@ -95,7 +93,7 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UVerticalBox> ScreenContent;
 
-	// 휴대폰 아래: 주인공 생각 한 줄 + 행동 버튼
+	// 휴대폰 아래: 주인공 독백 한 줄과 행동 버튼
 	UPROPERTY(Transient)
 	TObjectPtr<UTextBlock> Caption;
 

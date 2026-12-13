@@ -42,7 +42,7 @@ AGSD2_ProjectPlayerController::AGSD2_ProjectPlayerController()
 	// set the player camera manager class
 	PlayerCameraManagerClass = AGSD2_ProjectCameraManager::StaticClass();
 
-	// 독백도 준하 님 대사창(WBP_Dialogue)으로 표시
+	// 독백도 준하님 대사창(WBP_Dialogue)으로 표시
 	static ConstructorHelpers::FClassFinder<UUserWidget> DialogueClass(TEXT("/Game/UI/WBP_Dialogue"));
 	if (DialogueClass.Succeeded())
 	{
@@ -74,7 +74,7 @@ void AGSD2_ProjectPlayerController::ShowSubtitle(const FText& Speaker, const FTe
 		LineText->SetText(Text);
 	}
 
-	// Duration 초 뒤에 닫기 (06강 타이머)
+	// Duration 초 뒤에 닫기
 	GetWorldTimerManager().SetTimer(SubtitleTimer, this, &AGSD2_ProjectPlayerController::HideSubtitle, Duration, false);
 }
 
@@ -173,7 +173,7 @@ void AGSD2_ProjectPlayerController::FadeScreen(float FromAlpha, float ToAlpha, f
 	GetGuide()->SetFadeAlpha(Time > 0.f ? FromAlpha : ToAlpha);
 	if (Time > 0.f)
 	{
-		// 0.02초마다 진하기를 조금씩 바꾼다 (06강 타이머)
+		// 0.02초마다 진하기를 조금씩 바꾼다
 		GetWorldTimerManager().SetTimer(FadeTimer, this, &AGSD2_ProjectPlayerController::UpdateFade, 0.02f, true);
 	}
 	else
@@ -246,7 +246,6 @@ void AGSD2_ProjectPlayerController::PlayerTick(float DeltaTime)
 	// 조작 안내: 해당 키를 눌렀는지 매 프레임 검사
 	CheckTutorial(DeltaTime);
 
-	// 발소리
 	UpdateFootsteps();
 
 	if (!HUDWidget) return;
@@ -263,7 +262,7 @@ void AGSD2_ProjectPlayerController::PlayerTick(float DeltaTime)
 	// 다른 화면(조사 화면 등)이 열리고 닫히는지
 	UpdateOtherScreen(Target);
 
-	// 처음 시선을 맞췄을 때 조작 안내 (기획서: 휴대폰에 시선을 맞추면 "F키를 눌러 상호작용할 수 있다.")
+	// 처음 시선을 맞췄을 때 조작 안내
 	AStoryTrigger* Trigger = Cast<AStoryTrigger>(Target);
 	if (Trigger && !Trigger->FocusTutorial.Text.IsEmpty() && !Trigger->bFocusTutorialShown && !Trigger->GetPromptText().IsEmpty())
 	{
@@ -281,7 +280,7 @@ void AGSD2_ProjectPlayerController::UpdateOtherScreen(AActor* FocusActor)
 	{
 		if (bOtherScreenOpen)
 		{
-			// 방금 닫힘 → "After_이벤트이름" 태그의 이벤트를 한 번만 재생
+			// 방금 닫혔으면 "After_이벤트이름" 태그의 이벤트를 한 번만 재생
 			bOtherScreenOpen = false;
 			if (OpenedScreenActor)
 			{
@@ -313,7 +312,7 @@ void AGSD2_ProjectPlayerController::UpdateOtherScreen(AActor* FocusActor)
 
 	if (!bOtherScreenOpen)
 	{
-		// 방금 열림 → 직전에 바라보던 물건의 "SFX_사운드이름" 태그 효과음
+		// 방금 열렸으면 직전에 바라보던 물건의 "SFX_사운드이름" 태그 효과음
 		bOtherScreenOpen = true;
 		OpenedScreenActor = LastFocusActor;
 		if (OpenedScreenActor)
@@ -333,7 +332,7 @@ void AGSD2_ProjectPlayerController::UpdateOtherScreen(AActor* FocusActor)
 void AGSD2_ProjectPlayerController::PlayBGM(USoundBase* Sound, float Volume)
 {
 	StopBGM();
-	// 14강: 2D 사운드를 만들어 재생하고 오디오 컴포넌트를 받아 둔다 (나중에 서서히 끄기 위해)
+	// 2D 사운드를 재생하고 오디오 컴포넌트를 받아 둔다 (나중에 서서히 끄기 위해)
 	BGMAudio = UGameplayStatics::SpawnSound2D(this, Sound, Volume);
 	if (BGMAudio)
 	{
@@ -407,7 +406,7 @@ void AGSD2_ProjectPlayerController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
 
-	// 조사 화면 조작 (04강 키 입력 바인딩). 다른 입력을 막지 않도록 bConsumeInput = false
+	// 조사 화면 조작. 다른 입력을 막지 않도록 bConsumeInput = false
 	if (InputComponent)
 	{
 		InputComponent->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &AGSD2_ProjectPlayerController::OnInspectClick).bConsumeInput = false;
@@ -421,10 +420,10 @@ void AGSD2_ProjectPlayerController::SetupInputComponent()
 		PauseBinding.bExecuteWhenPaused = true;
 		InputComponent->BindKey(EKeys::RightMouseButton, IE_Pressed, this, &AGSD2_ProjectPlayerController::OnInspectExit).bConsumeInput = false;
 
-		// 인벤토리 (기획서 조작법: E)
+		// 인벤토리 (E)
 		InputComponent->BindKey(EKeys::E, IE_Pressed, this, &AGSD2_ProjectPlayerController::ToggleInventory).bConsumeInput = false;
 
-		// 무전기 힌트(Q)는 준하 님 캐릭터 블루프린트가 처리하고, 여기서는 무전기 소리만 (입력을 막지 않음)
+		// 무전기 힌트(Q)는 준하님 캐릭터 블루프린트가 처리하고, 여기서는 무전기 소리만 낸다
 		InputComponent->BindKey(EKeys::Q, IE_Pressed, this, &AGSD2_ProjectPlayerController::OnRadioKey).bConsumeInput = false;
 	}
 
@@ -491,7 +490,6 @@ void AGSD2_ProjectPlayerController::EndInspection()
 
 	CurrentStation = nullptr;
 
-	// 1인칭 시점으로 복귀
 	SetViewTargetWithBlend(GetPawn(), Station->BlendTime);
 	ResetIgnoreMoveInput();
 	ResetIgnoreLookInput();
@@ -514,7 +512,7 @@ void AGSD2_ProjectPlayerController::OnInspectClick()
 	CurrentStation->HandleInspectPress();
 	if (!CurrentStation) return; // 누르자마자 조사가 끝났을 수도 있음
 
-	// 마우스 커서 위치로 라인 트레이스 (05강) 해서 맞은 물체를 조사 오브젝트에 전달
+	// 마우스 커서 위치로 라인 트레이스해서 맞은 물체를 조사 오브젝트에 전달
 	FHitResult Hit;
 	if (GetHitResultUnderCursor(ECC_Visibility, false, Hit))
 	{
@@ -528,7 +526,7 @@ void AGSD2_ProjectPlayerController::UpdateHUDVisibility(float DeltaTime)
 	const bool bHideHUD = IsInspecting() || IsMoveInputIgnored() || bShowMouseCursor;
 	HUDWidget->SetVisibility(bHideHUD ? ESlateVisibility::Hidden : ESlateVisibility::HitTestInvisible);
 
-	// 현재 목표 위젯은 캐릭터 블루프린트(준하 님)가 만들기 때문에, 1초마다 화면에서 찾아 둔다
+	// 현재 목표 위젯은 준하님 캐릭터 블루프린트가 만들기 때문에 1초마다 화면에서 찾아 둔다
 	if (!ObjectiveWidget.IsValid())
 	{
 		ObjectiveSearchTime -= DeltaTime;
@@ -564,7 +562,6 @@ void AGSD2_ProjectPlayerController::OnEscapePressed()
 
 void AGSD2_ProjectPlayerController::TogglePause()
 {
-	// 닫기
 	if (PauseWidget)
 	{
 		PauseWidget->RemoveFromParent();
@@ -578,7 +575,7 @@ void AGSD2_ProjectPlayerController::TogglePause()
 	// 다른 화면(메뉴, 선택지, 조사 화면, 인벤토리 등)이 떠 있을 때는 열지 않는다
 	if (bShowMouseCursor || IsInspecting() || InventoryWidget) return;
 
-	// 열기 (08강: 위젯 만들기 → 화면에 추가 → 마우스 커서 표시 + 게임 멈춤)
+	// 위젯을 만들어 화면에 추가하고, 마우스 커서를 보이게 한 뒤 게임을 멈춘다
 	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_UI_Click"));
 	PauseWidget = CreateWidget<UPauseWidget>(this, UPauseWidget::StaticClass());
 	PauseWidget->Setup(this);
@@ -628,7 +625,6 @@ void AGSD2_ProjectPlayerController::OnInspectExit()
 
 void AGSD2_ProjectPlayerController::ToggleInventory()
 {
-	// 닫기
 	if (InventoryWidget)
 	{
 		UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_UI_Click"));
@@ -648,7 +644,7 @@ void AGSD2_ProjectPlayerController::ToggleInventory()
 	UInventoryComponent* Inventory = GetPawn() ? GetPawn()->FindComponentByClass<UInventoryComponent>() : nullptr;
 	if (!Inventory) return;
 
-	// 열기 (08강: 위젯 만들기 → 화면에 추가 → 마우스 커서 표시)
+	// 위젯을 만들어 화면에 추가하고 마우스 커서를 보이게 한다
 	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_UI_Click"));
 	InventoryWidget = CreateWidget<UInventoryWidget>(this, UInventoryWidget::StaticClass());
 	InventoryWidget->Setup(Inventory);
@@ -670,7 +666,7 @@ void AGSD2_ProjectPlayerController::OnPossess(APawn* InPawn)
 
 	// 1인칭 템플릿 캐릭터는 전신 모델(GetMesh)과 1인칭 팔 모델이 따로 있다.
 	// 전신 모델은 "주인에게는 안 보임"이라 평소엔 안 보이지만, 거울 반사나 조사 카메라·연출 카메라에서는 보여서
-	// 거울에 기본 언리얼 캐릭터가 비치거나 배수구 조사 화면을 가렸다 → 게임에서는 숨기고 그림자도 끈다
+	// 거울에 기본 캐릭터가 비치고 배수구 조사 화면을 가려서, 게임에서는 숨기고 그림자도 끈다
 	const ACharacter* MyCharacter = Cast<ACharacter>(InPawn);
 	USkeletalMeshComponent* Body = MyCharacter ? MyCharacter->GetMesh() : nullptr;
 	if (!Body) return;
@@ -691,13 +687,13 @@ void AGSD2_ProjectPlayerController::OnRadioKey()
 		|| GetWorld()->GetMapName().Contains(TEXT("Integration"));
 	if (!bHasRadio || IsInspecting() || IsMoveInputIgnored()) return;
 
-	// 보관함을 연 뒤부터는 직원이 응답하지 않는다 → 지지직 잡음
+	// 보관함을 연 뒤부터는 직원이 응답하지 않으므로 잡음
 	const UGSD2GameInstance* GameInstance = Cast<UGSD2GameInstance>(GetGameInstance());
 	const bool bNoAnswer = (GameInstance && GameInstance->IsRadioNoiseOnly())
 		|| UGSD2FunctionLibrary::HasProgressFlag(this, TEXT("PhoneBoxOpened"));
 	bRadioNoAnswer = bNoAnswer;
 
-	// 무전기 켜지는 소리(딸깍 + 짧은 잡음)를 먼저 내고, 0.35초 뒤에 응답 소리 (06강 타이머)
+	// 무전기 켜지는 소리를 먼저 내고, 0.35초 뒤에 응답 소리
 	// 연타해도 소리가 겹치지 않도록 응답 대기 중에는 무시
 	if (GetWorldTimerManager().IsTimerActive(RadioReplyTimer)) return;
 	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_RadioOn"));

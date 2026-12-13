@@ -9,11 +9,11 @@ class ADoorBase;
 class AStoryEvent;
 class UBoxComponent;
 
-// 물건 치우기 조사 화면 (최종 기획서 "3D 오브젝트 조사 시스템")
-// - 고정 카메라로 서랍 안을 내려다보고, 마우스로 물건을 클릭한 채 끌어서 옆으로 치운다
-// - 물건은 DragArea 상자 안에서만 움직인다 (물리 대신 위치만 바꿈)
-// - 숨겨진 목표 물건(TargetActorNames)을 클릭하면 FoundEvent 재생 (아이템 획득 + 독백)
-// - ESC / 마우스 오른쪽으로 언제든 나갈 수 있고, 다시 F 로 들어오면 치운 상태가 그대로 남아 있다
+// 서랍 속 물건 치우기 조사 화면
+// 고정 카메라로 서랍 안을 내려다보고 마우스로 물건을 끌어서 치운다.
+// 물리 대신 위치만 바꾸고, DragArea 상자 밖으로는 못 나간다.
+// 숨겨진 목표 물건을 클릭하면 FoundEvent 를 재생한다.
+// 나갔다가 다시 들어와도 치운 상태는 그대로 남는다.
 UCLASS()
 class GSD2_PROJECT_API ADragSearchStation : public AInspectStation
 {
@@ -52,7 +52,7 @@ public:
 	TMap<FName, FVector> StartMoves;
 
 	// 한 덩어리로 같이 움직일 물건: 앞 이름(자식)을 뒤 이름(부모)에 붙인다
-	// (예: 지퍼백 안의 휴대폰·이름표 → 지퍼백)
+	// (예: 지퍼백 안의 휴대폰과 이름표를 지퍼백에)
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "DragSearch")
 	TMap<FName, FName> AttachToActorNames;
 
@@ -84,7 +84,7 @@ private:
 	// 이름으로 맵 액터 찾기 (DoorBase 와 같은 방식)
 	void FindActors();
 
-	// 마우스 커서 아래 물건 (05강 라인 트레이스)
+	// 마우스 커서 아래 물건
 	bool TraceUnderCursor(FHitResult& OutHit) const;
 
 	// 놓은 물건을 바로 아래 물건(또는 바닥) 위에 내려놓기

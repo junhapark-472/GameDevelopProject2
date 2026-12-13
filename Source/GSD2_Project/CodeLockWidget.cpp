@@ -16,7 +16,7 @@ void UCodeLockWidget::Setup(ACodeLock* InLock)
 	Lock = InLock;
 	if (!Lock || !WidgetTree) return;
 
-	// 화면 전체 캔버스 → 화면 아래쪽 가운데에 반투명 상자 (위쪽에는 자물쇠 모델이 보이도록)
+	// 화면 아래쪽 가운데에 반투명 상자 (위쪽에는 자물쇠 모델이 보이도록)
 	UCanvasPanel* Canvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass());
 	WidgetTree->RootWidget = Canvas;
 
@@ -33,7 +33,7 @@ void UCodeLockWidget::Setup(ACodeLock* InLock)
 	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	Panel->SetContent(Column);
 
-	// 자릿수만큼 [▲ / 숫자 / ▼] 를 가로로 나열
+	// 자릿수만큼 위 버튼 / 숫자 / 아래 버튼을 가로로 나열
 	UHorizontalBox* DialRow = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 	Column->AddChildToVerticalBox(DialRow);
 

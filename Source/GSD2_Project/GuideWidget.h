@@ -8,7 +8,7 @@
 class UBorder;
 class UTextBlock;
 
-// 조작 안내 한 줄 (기획서: "WASD 키를 눌러 이동할 수 있다." 처럼 화면에 간단한 텍스트로 표시)
+// 조작 안내 한 줄 (예: "WASD 키를 눌러 이동할 수 있다.")
 USTRUCT(BlueprintType)
 struct FTutorialStep
 {
@@ -26,10 +26,9 @@ struct FTutorialStep
 	float Duration = 0.f;
 };
 
-// 화면 안내 (08강 UMG, 화면 구성은 C++ 에서 만든다)
-// - 화면 전체 검은 판: 서서히 어두워지기/밝아지기 (이벤트가 바뀌어도 이어지도록 PlayerController 가 가지고 있음)
-// - 조작 안내(튜토리얼): 화면 위 가운데
-// - 아이템 획득 알림: 그 아래 작게
+// 화면 안내 위젯 (화면 구성은 C++ 에서 만든다)
+// 화면 전체 검은 판(페이드), 위쪽 조작 안내, 그 아래 아이템 획득 알림을 담당한다.
+// 이벤트가 바뀌어도 페이드가 이어지도록 PlayerController 가 가지고 있다.
 UCLASS()
 class GSD2_PROJECT_API UGuideWidget : public UUserWidget
 {

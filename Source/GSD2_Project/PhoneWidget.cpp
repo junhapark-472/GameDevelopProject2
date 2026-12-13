@@ -21,9 +21,9 @@
 
 namespace PhoneStyle
 {
-	// 색은 한곳에 모아 두고 이름으로 쓴다
-	// FLinearColor 는 "선형" 색이라 그대로 쓰면 화면에서 허옇게 뜬다
-	// → 포토샵/피그마에서 쓰는 sRGB 16진수 색(FColor)으로 적고 FLinearColor 로 바꿔서 쓴다
+	// 색 모음
+	// FLinearColor 에 바로 숫자를 넣으면 선형 색이라 화면에서 허옇게 보여서,
+	// 일반 16진수 색(sRGB, FColor)으로 적고 FLinearColor 로 바꿔서 쓴다
 	const FLinearColor Body(FColor::FromHex(TEXT("0E0E10")));          // 몸체
 	const FLinearColor Bezel(FColor::FromHex(TEXT("3A3A40")));         // 몸체 테두리
 	const FLinearColor LockWallpaper(FColor::FromHex(TEXT("0D1B3A")));  // 잠금 화면 배경 (짙은 남색)
@@ -48,7 +48,7 @@ void UPhoneWidget::Setup(AStoryEvent* InOwnerEvent, bool bInHasBattery)
 	UCanvasPanel* Canvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass());
 	WidgetTree->RootWidget = Canvas;
 
-	// 1) 뒤 배경을 어둡게 해서 휴대폰에 집중되도록
+	// 뒤 배경을 어둡게
 	UBorder* Dim = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
 	Dim->SetBrushColor(FLinearColor(0.f, 0.f, 0.f, 0.6f));
 	if (UCanvasPanelSlot* DimSlot = Canvas->AddChildToCanvas(Dim))
@@ -57,7 +57,7 @@ void UPhoneWidget::Setup(AStoryEvent* InOwnerEvent, bool bInHasBattery)
 		DimSlot->SetOffsets(FMargin(0.f));
 	}
 
-	// 2) 휴대폰 + 아래 생각/버튼을 세로로 묶어서 화면 가운데에
+	// 휴대폰과 그 아래 독백/버튼을 세로로 묶어서 화면 가운데에
 	UVerticalBox* Group = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	if (UCanvasPanelSlot* GroupSlot = Canvas->AddChildToCanvas(Group))
 	{
@@ -66,7 +66,7 @@ void UPhoneWidget::Setup(AStoryEvent* InOwnerEvent, bool bInHasBattery)
 		GroupSlot->SetAutoSize(true);
 	}
 
-	// 3) 몸체: 둥근 검은 판 + 얇은 테두리, 안쪽 여백이 베젤
+	// 몸체: 둥근 검은 판과 얇은 테두리, 안쪽 여백이 베젤
 	UBorder* Body = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
 	Body->SetBrush(MakeRoundBrush(PhoneStyle::Body, 48.f, PhoneStyle::Bezel, 2.f));
 	Body->SetPadding(FMargin(11.f));
@@ -75,7 +75,7 @@ void UPhoneWidget::Setup(AStoryEvent* InOwnerEvent, bool bInHasBattery)
 		BodySlot->SetHorizontalAlignment(HAlign_Center);
 	}
 
-	// 4) 화면: 둥근 판 (색을 바꿔서 꺼짐 / 배경화면 표현)
+	// 화면: 둥근 판 (색을 바꿔서 꺼짐 / 배경화면 표현)
 	ScreenPanel = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
 	ScreenPanel->SetPadding(FMargin(0.f));
 	Body->SetContent(ScreenPanel);
@@ -83,7 +83,7 @@ void UPhoneWidget::Setup(AStoryEvent* InOwnerEvent, bool bInHasBattery)
 	UVerticalBox* ScreenColumn = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	ScreenPanel->SetContent(ScreenColumn);
 
-	// 4-1) 화면 위쪽: 카메라 구멍(가운데 알약 모양) + 상태 표시줄(시간, 배터리)
+	// 화면 위쪽: 카메라 구멍과 상태 표시줄(시간, 배터리)
 	UOverlay* Top = WidgetTree->ConstructWidget<UOverlay>(UOverlay::StaticClass());
 	ScreenColumn->AddChildToVerticalBox(Top);
 
@@ -116,7 +116,7 @@ void UPhoneWidget::Setup(AStoryEvent* InOwnerEvent, bool bInHasBattery)
 		IslandSlot->SetPadding(FMargin(0.f, 10.f, 0.f, 0.f));
 	}
 
-	// 4-2) 화면 내용 (상태마다 다시 만든다)
+	// 화면 내용 (상태마다 다시 만든다)
 	ScreenContent = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	if (UVerticalBoxSlot* ContentSlot = ScreenColumn->AddChildToVerticalBox(ScreenContent))
 	{
@@ -124,7 +124,7 @@ void UPhoneWidget::Setup(AStoryEvent* InOwnerEvent, bool bInHasBattery)
 		ContentSlot->SetPadding(FMargin(22.f, 12.f, 22.f, 0.f));
 	}
 
-	// 4-3) 화면 아래 홈 표시 막대
+	// 화면 아래 홈 표시 막대
 	HomeBar = MakeSized(MakePanel(FLinearColor(1.f, 1.f, 1.f, 0.55f), 3.f, FMargin(0.f)), 120.f, 5.f);
 	if (UVerticalBoxSlot* HomeSlot = ScreenColumn->AddChildToVerticalBox(HomeBar))
 	{
@@ -132,7 +132,7 @@ void UPhoneWidget::Setup(AStoryEvent* InOwnerEvent, bool bInHasBattery)
 		HomeSlot->SetPadding(FMargin(0.f, 6.f, 0.f, 10.f));
 	}
 
-	// 5) 휴대폰 아래: 주인공 생각 한 줄 + 몸으로 하는 행동 버튼
+	// 휴대폰 아래: 주인공 독백 한 줄과 행동 버튼(전원, 보조배터리)
 	Caption = MakeText(TEXT(""), 20.f);
 	Caption->SetShadowOffset(FVector2D(1.f, 1.f));
 	Caption->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.8f));
@@ -149,7 +149,6 @@ void UPhoneWidget::Setup(AStoryEvent* InOwnerEvent, bool bInHasBattery)
 		ActionSlot->SetPadding(FMargin(0.f, 12.f, 0.f, 0.f));
 	}
 
-	// 처음: 꺼져 있는 휴대폰
 	ShowOffScreen();
 }
 
@@ -164,7 +163,7 @@ void UPhoneWidget::NativeDestruct()
 	Super::NativeDestruct();
 }
 
-// ---------------- 화면 상태 ----------------
+// 화면 상태
 
 void UPhoneWidget::ShowOffScreen()
 {
@@ -178,7 +177,7 @@ void UPhoneWidget::OnPowerClicked()
 	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_UI_Click"));
 	ClearScreen();
 
-	// 화면은 켜지지 않고, 빈 배터리 그림만 잠깐 뜨는 느낌
+	// 화면은 켜지지 않고 빈 배터리 그림만 보인다
 	SetScreenOn(false, FLinearColor::Black);
 	AddScreenSpacer(true);
 	if (UVerticalBoxSlot* IconSlot = ScreenContent->AddChildToVerticalBox(MakeBatteryIcon(0.06f, PhoneStyle::Red, 120.f, 56.f, false)))
@@ -200,7 +199,6 @@ void UPhoneWidget::OnPowerClicked()
 
 void UPhoneWidget::OnBatteryClicked()
 {
-	// 보조배터리 연결 소리 (인벤토리 결합과 같은 소리)
 	UGSD2FunctionLibrary::PlaySFX(this, TEXT("S_Combine"));
 	ClearScreen();
 	SetScreenOn(false, FLinearColor::Black);
@@ -219,7 +217,7 @@ void UPhoneWidget::OnBatteryClicked()
 	}
 	AddScreenSpacer(true);
 
-	// 06강 타이머: 0.05초마다 조금씩 채우고, 다 차면 잠금 화면
+	// 0.05초마다 조금씩 채우고, 다 차면 잠금 화면
 	ChargePercent = 0.f;
 	GetWorld()->GetTimerManager().SetTimer(ChargeTimer, this, &UPhoneWidget::UpdateCharge, 0.05f, true);
 }
@@ -228,7 +226,7 @@ void UPhoneWidget::UpdateCharge()
 {
 	ChargePercent = FMath::Min(ChargePercent + 0.05f / PhoneStyle::ChargeTime, 1.f);
 
-	// 실제로는 몇 % 만 찬 상태 (아이콘은 0 → 25%, 숫자는 0 → 5%)
+	// 몇 % 만 충전된 상태로 보이게 (아이콘은 25% 까지, 숫자는 5% 까지)
 	if (BatteryFill)
 	{
 		BatteryFill->SetWidthOverride((120.f - 10.f) * 0.25f * ChargePercent);
@@ -293,7 +291,7 @@ void UPhoneWidget::OnEmergencyClicked()
 	}
 	AddScreenSpacer(true);
 
-	// 숫자 키패드: 1 2 3 / 4 5 6 / 7 8 9 / (빈칸) 0 지우기 — 둥근 버튼 + 작은 영문자 (실제 휴대폰처럼)
+	// 숫자 키패드 3x4 (마지막 줄은 빈칸, 0, 지우기)
 	static const TCHAR* Letters[10] = { TEXT("+"), TEXT(" "), TEXT("ABC"), TEXT("DEF"), TEXT("GHI"), TEXT("JKL"), TEXT("MNO"), TEXT("PQRS"), TEXT("TUV"), TEXT("WXYZ") };
 	const int32 Layout[4][3] = { {1, 2, 3}, {4, 5, 6}, {7, 8, 9}, {-1, 0, -2} };
 	DigitButtons.SetNum(10);
@@ -458,7 +456,7 @@ void UPhoneWidget::ClearScreen()
 	ChargeText = nullptr;
 }
 
-// ---------------- 꾸미기 도우미 ----------------
+// 꾸미기 도우미
 
 FSlateBrush UPhoneWidget::MakeRoundBrush(const FLinearColor& Fill, float Radius, const FLinearColor& Outline, float OutlineWidth)
 {
@@ -526,7 +524,7 @@ USizeBox* UPhoneWidget::MakeSized(UWidget* Content, float Width, float Height)
 
 UWidget* UPhoneWidget::MakeBatteryIcon(float Percent, const FLinearColor& FillColor, float Width, float Height, bool bKeepFill)
 {
-	// 배터리 그림 = 테두리만 있는 둥근 사각형 + 안쪽 채움 막대 + 오른쪽 작은 꼭지
+	// 배터리 그림: 테두리만 있는 둥근 사각형, 안쪽 채움 막대, 오른쪽 작은 꼭지
 	const float Line = FMath::Max(1.5f, Height * 0.06f);
 	const float Gap = FMath::Max(1.5f, Height * 0.06f);
 
@@ -558,7 +556,7 @@ UWidget* UPhoneWidget::MakeBatteryIcon(float Percent, const FLinearColor& FillCo
 
 UButton* UPhoneWidget::AddActionButton(const FString& Label)
 {
-	// 휴대폰 밖의 행동 버튼: 반투명 알약 모양 + 흰 테두리
+	// 휴대폰 밖의 행동 버튼: 반투명 알약 모양에 흰 테두리
 	UButton* Button = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass());
 	FButtonStyle Style = Button->GetStyle();
 	Style.Normal = MakeRoundBrush(FLinearColor(1.f, 1.f, 1.f, 0.08f), 24.f, FLinearColor(1.f, 1.f, 1.f, 0.6f), 1.5f);

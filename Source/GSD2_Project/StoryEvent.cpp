@@ -29,7 +29,7 @@ AStoryEvent::AStoryEvent()
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 
-	// 대사창은 준하 님 위젯 블루프린트(WBP_Dialogue)를 그대로 사용
+	// 대사창은 준하님 위젯 블루프린트(WBP_Dialogue)를 그대로 사용
 	static ConstructorHelpers::FClassFinder<UUserWidget> DialogueClass(TEXT("/Game/UI/WBP_Dialogue"));
 	if (DialogueClass.Succeeded())
 	{
@@ -52,7 +52,7 @@ void AStoryEvent::BeginPlay()
 		// 맵에 도착하자마자 목표가 보이도록
 		UGSD2FunctionLibrary::UpdateObjectiveAndHint(this, StartObjective, FText::GetEmpty());
 
-		// 플레이어와 HUD 가 준비될 시간을 조금 준 뒤 재생 (06강 타이머)
+		// 플레이어와 HUD 가 준비될 시간을 조금 준 뒤 재생
 		GetWorldTimerManager().SetTimer(LineTimer, this, &AStoryEvent::Play, FMath::Max(StartDelay, 0.05f), false);
 	}
 }
@@ -110,10 +110,10 @@ void AStoryEvent::Play()
 		MyPC->SetControlRotation(PlayerMoveTarget->GetActorRotation());
 	}
 
-	// 대상 쪽으로 시점 돌리기 (05강 FindLookAtRotation)
+	// 대상 쪽으로 시점 돌리기
 	if (LookAtTarget && MyPC && MyPawn)
 	{
-		// 12/13: 실제 화면을 찍는 카메라 위치에서 계산 (폰의 눈 위치와 카메라가 달라 조준점이 몇 cm 어긋났었다)
+		// 폰의 눈 위치와 실제 카메라 위치가 달라서, 카메라 위치를 기준으로 계산한다
 		FVector EyeLocation = MyPawn->GetPawnViewLocation();
 		if (MyPC->PlayerCameraManager)
 		{
@@ -151,7 +151,7 @@ void AStoryEvent::Play()
 		}
 		GetWidget()->SetBlack(bBlackScreen);
 
-		// 마우스 왼쪽 버튼으로 대사 넘기기 (04강 키 바인딩)
+		// 마우스 왼쪽 버튼으로 대사 넘기기
 		APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 		EnableInput(PC);
 		if (InputComponent && !bClickBound)
@@ -167,8 +167,8 @@ void AStoryEvent::OnClickNext()
 {
 	if (!bWaitingClick) return;
 
-	// 12/13: 시간이 정해진 줄(효과음만 나오는 순간 포함)도 클릭하면 바로 다음 줄로
-	// → 기다리던 타이머를 지우고, 건너뛴 효과음은 짧게 줄여서 끈다
+	// 시간이 정해진 줄(효과음만 나오는 줄 포함)도 클릭하면 바로 다음 줄로.
+	// 기다리던 타이머를 지우고, 건너뛴 효과음은 짧게 줄여서 끈다
 	bWaitingClick = false;
 	GetWorldTimerManager().ClearTimer(LineTimer);
 	StopBeatAudio();
@@ -199,7 +199,7 @@ void AStoryEvent::ShowNextLine()
 	bWaitingClick = false;
 	BeatAudio = nullptr;
 
-	// 글씨가 없는 줄 = 소리만 나오는 순간 (대사창을 숨기고 정해진 시간 뒤 다음 줄로)
+	// 글씨가 없는 줄은 소리만 나오는 줄 (대사창을 숨기고 정해진 시간 뒤 다음 줄로)
 	if (Line.Text.IsEmpty())
 	{
 		// 건너뛸 때 끌 수 있도록 오디오 컴포넌트로 재생 (PlaySound2D 는 중간에 끌 수 없다)
@@ -235,10 +235,10 @@ void AStoryEvent::ShowNextLine()
 
 	if (Line.Duration > 0.f)
 	{
-		// 시간이 정해진 줄은 그 시간이 지나면 자동으로 다음 줄 (06강 타이머)
+		// 시간이 정해진 줄은 그 시간이 지나면 자동으로 다음 줄
 		GetWorldTimerManager().SetTimer(LineTimer, this, &AStoryEvent::ShowNextLine, Line.Duration, false);
 	}
-	// 어느 줄이든 클릭하면 넘어간다 (12/13 전에는 시간이 정해진 줄은 클릭이 안 먹었다)
+	// 어느 줄이든 클릭하면 넘어간다
 	bWaitingClick = true;
 }
 
@@ -292,7 +292,6 @@ void AStoryEvent::Finish()
 		}
 	}
 
-	// 아이템 지급
 	if (GiveItems.Num() > 0)
 	{
 		APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
@@ -313,7 +312,6 @@ void AStoryEvent::Finish()
 		}
 	}
 
-	// 아이템 빼기
 	if (RemoveItems.Num() > 0)
 	{
 		APawn* Pawn = UGameplayStatics::GetPlayerPawn(this, 0);
@@ -357,7 +355,6 @@ void AStoryEvent::Finish()
 		}
 	}
 
-	// 조작 안내
 	if (Tutorials.Num() > 0)
 	{
 		if (AGSD2_ProjectPlayerController* MyPC = Cast<AGSD2_ProjectPlayerController>(UGameplayStatics::GetPlayerController(this, 0)))
@@ -391,14 +388,12 @@ void AStoryEvent::Finish()
 		return;
 	}
 
-	// 선택지
 	if (ChoiceEventA || ChoiceEventB)
 	{
 		ShowChoicesOnly();
 		return;
 	}
 
-	// 예약 화면
 	if (bOpenReservation)
 	{
 		CloseWidget();
@@ -413,7 +408,6 @@ void AStoryEvent::Finish()
 		return;
 	}
 
-	// 휴대폰 화면
 	if (bOpenPhone)
 	{
 		CloseWidget();
@@ -628,7 +622,7 @@ void AStoryEvent::HandleEndingButton()
 	{
 		if (FirstButtonEvent)
 		{
-			// 메인 메뉴 [새 게임] 등
+			// 메인 메뉴의 새 게임 버튼 등
 			CloseWidget();
 			SetPlayerLocked(false, false);
 			FirstButtonEvent->Play();
@@ -641,7 +635,7 @@ void AStoryEvent::HandleEndingButton()
 		}
 		else
 		{
-			// 처음부터 다시하기 (메인 메뉴가 생기면 메인 메뉴로 바꿀 것)
+			// 처음부터 다시하기
 			if (UGSD2GameInstance* GameInstance = Cast<UGSD2GameInstance>(UGameplayStatics::GetGameInstance(this)))
 			{
 				GameInstance->ResetProgress();
@@ -652,7 +646,6 @@ void AStoryEvent::HandleEndingButton()
 		return;
 	}
 
-	// 게임 종료
 	UKismetSystemLibrary::QuitGame(this, UGameplayStatics::GetPlayerController(this, 0), EQuitPreference::Quit, false);
 }
 
@@ -713,7 +706,7 @@ UStoryWidget* AStoryEvent::GetWidget()
 
 void AStoryEvent::ShowDialogueLine(const FText& Speaker, const FText& Text)
 {
-	// 검은 화면 독백은 대사창 없이 흰 글씨로 (기획서 2단계)
+	// 검은 화면 독백은 대사창 없이 흰 글씨로
 	if (bNarration)
 	{
 		GetWidget()->ShowNarration(Text);
@@ -737,7 +730,7 @@ void AStoryEvent::ShowDialogueLine(const FText& Speaker, const FText& Text)
 		DialogueWidget->SetVisibility(ESlateVisibility::HitTestInvisible);
 	}
 
-	// 08강 BindWidget 과 같은 방식: 위젯 블루프린트 안의 글자칸을 이름으로 찾는다
+	// 위젯 블루프린트 안의 글자칸을 이름으로 찾는다
 	if (UTextBlock* SpeakerText = Cast<UTextBlock>(DialogueWidget->GetWidgetFromName(TEXT("SpeakerText"))))
 	{
 		SpeakerText->SetText(Speaker);

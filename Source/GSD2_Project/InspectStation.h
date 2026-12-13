@@ -8,10 +8,10 @@ class UBoxComponent;
 class UCameraComponent;
 class UStaticMeshComponent;
 
-// 조사 시점 오브젝트 (컵/약병 퍼즐 화면, 숫자 자물쇠, 거울/배수구/메모 확대 등 공용 부모 클래스)
-// - F : 이 오브젝트의 InspectCamera 로 시점 전환 + 마우스 커서 표시 (이동/시점 회전 막힘)
-// - 마우스 왼쪽 클릭 : HandleInspectClick 호출 (자식 클래스에서 처리)
-// - ESC 또는 마우스 오른쪽 : 원래 1인칭 시점으로 복귀
+// 조사 시점 오브젝트의 부모 클래스 (퍼즐, 숫자 자물쇠, 거울/배수구 확대 등)
+// F 를 누르면 InspectCamera 로 시점을 바꾸고 마우스 커서를 보여 준다.
+// 클릭은 HandleInspectClick 으로 자식 클래스가 처리하고,
+// ESC 나 마우스 오른쪽을 누르면 1인칭 시점으로 돌아간다.
 UCLASS()
 class GSD2_PROJECT_API AInspectStation : public AInteractableBase
 {

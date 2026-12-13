@@ -18,7 +18,7 @@ void UStoryWidget::Setup(AStoryEvent* InOwnerEvent)
 	UCanvasPanel* Canvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass());
 	WidgetTree->RootWidget = Canvas;
 
-	// 1) 화면 전체 검은 판 (암전)
+	// 화면 전체 검은 판 (암전)
 	BlackScreen = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
 	BlackScreen->SetBrushColor(FLinearColor::Black);
 	if (UCanvasPanelSlot* BlackSlot = Canvas->AddChildToCanvas(BlackScreen))
@@ -28,7 +28,7 @@ void UStoryWidget::Setup(AStoryEvent* InOwnerEvent)
 	}
 	BlackScreen->SetVisibility(ESlateVisibility::Hidden);
 
-	// 2) 화면 하단 대사창 (이름 + 대사)
+	// 화면 하단 대사창 (이름, 대사)
 	DialogueBox = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
 	DialogueBox->SetBrushColor(FLinearColor(0.f, 0.f, 0.f, 0.7f));
 	DialogueBox->SetPadding(FMargin(30.f, 16.f));
@@ -56,7 +56,7 @@ void UStoryWidget::Setup(AStoryEvent* InOwnerEvent)
 		LineSlot->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
 	}
 
-	// 2-1) 검은 화면 독백용 흰 글씨 (대사창 없이 하단 가운데)
+	// 검은 화면 독백용 흰 글씨 (대사창 없이 하단 가운데)
 	NarrationText = MakeText(FText::GetEmpty(), 24.f);
 	NarrationText->SetAutoWrapText(true);
 	if (UCanvasPanelSlot* NarrationSlot = Canvas->AddChildToCanvas(NarrationText))
@@ -66,7 +66,7 @@ void UStoryWidget::Setup(AStoryEvent* InOwnerEvent)
 	}
 	NarrationText->SetVisibility(ESlateVisibility::Hidden);
 
-	// 2-2) 화면 가운데 카드 (휴대폰 화면 등)
+	// 화면 가운데 카드
 	CardBox = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass());
 	CardBox->SetBrushColor(FLinearColor(0.02f, 0.02f, 0.03f, 0.95f));
 	CardBox->SetPadding(FMargin(60.f, 50.f));
@@ -80,7 +80,7 @@ void UStoryWidget::Setup(AStoryEvent* InOwnerEvent)
 	CardBox->SetContent(CardText);
 	CardBox->SetVisibility(ESlateVisibility::Collapsed);
 
-	// 3) 화면 가운데 선택지
+	// 화면 가운데 선택지
 	ChoiceBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	if (UCanvasPanelSlot* ChoiceSlot = Canvas->AddChildToCanvas(ChoiceBox))
 	{
@@ -90,7 +90,7 @@ void UStoryWidget::Setup(AStoryEvent* InOwnerEvent)
 	}
 	ChoiceBox->SetVisibility(ESlateVisibility::Collapsed);
 
-	// 4) 화면 가운데 엔딩 제목 + 버튼
+	// 화면 가운데 엔딩 제목과 버튼
 	EndingBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass());
 	if (UCanvasPanelSlot* EndingSlot = Canvas->AddChildToCanvas(EndingBox))
 	{
@@ -140,7 +140,7 @@ void UStoryWidget::ShowChoices(const FText& ChoiceA, const FText& ChoiceB)
 	ButtonA->OnClicked.AddDynamic(this, &UStoryWidget::OnChoiceAClicked);
 	ChoiceBox->AddChildToVerticalBox(ButtonA);
 
-	// 두 번째 선택지는 있을 때만 (예: 예약 화면은 [예약하기] 하나)
+	// 두 번째 선택지는 있을 때만
 	if (!ChoiceB.IsEmpty())
 	{
 		UButton* ButtonB = MakeButton(ChoiceB, 26.f);

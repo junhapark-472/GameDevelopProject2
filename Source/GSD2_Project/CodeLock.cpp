@@ -51,7 +51,7 @@ void ACodeLock::OnInspectStart()
 {
 	Super::OnInspectStart();
 
-	// 숫자 입력 UI 를 만들어 화면에 띄운다 (08강 CreateWidget / AddToViewport)
+	// 숫자 입력 UI 를 만들어 화면에 띄운다
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	LockWidget = CreateWidget<UCodeLockWidget>(PC, UCodeLockWidget::StaticClass());
 	if (LockWidget)
